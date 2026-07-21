@@ -17,14 +17,13 @@ compatibility_flags = ["nodejs_compat"]
 # Set ENCRYPTION_KEY minimal 32 karakter (256-bit) untuk AES-GCM.
 
 [vars]
-ALLOWED_ORIGIN = "https://sma.sch.id"
+ALLOWED_ORIGIN = "https://sistem-informasi-sma.pages.dev"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "sistem-informasi-sma-db"
-# Isi dengan database_id production dari dashboard Cloudflare:
-# database_id = "050d4994-ae64-4912-84d4-299988547451"
+database_id = "d56a36d6-cf82-4b95-a973-1fe24798f3ea"
 
-[[r2_buckets]]
-binding = 'STORAGE'
-bucket_name = 'sisma-storage'
+# [[r2_buckets]]
+# binding = 'STORAGE'
+# bucket_name = 'sisma-storage'
