@@ -17,19 +17,19 @@ class GradingService {
   }) async {
     try {
       String sql = """
-        SELECT sg.id, sg.nilai as score, sg.jenis_ujian as type,
-               s.nama as subject_name, s.kode as subject_code, s.kkm
-        FROM nilai_siswa sg
-        JOIN subjects s ON sg.mapel_id = s.id
-        WHERE sg.siswa_id = ?
+        SELECT sg.id, sg.score, sg.type,
+               s.name as subject_name, s.code as subject_code, s.min_score
+        FROM student_grades sg
+        JOIN subjects s ON sg.subject_id = s.id
+        WHERE sg.student_id = ?
       """;
       final params = <dynamic>[studentId];
 
       if (semesterId != null) {
-        sql += " AND sg.tahun_ajaran_id = ?";
+        sql += " AND sg.semester_id = ?";
         params.add(semesterId);
       }
-      sql += " ORDER BY s.nama ASC";
+      sql += " ORDER BY s.name ASC";
 
       final results = await _d1Service.query(sql, params: params);
       return List<Map<String, dynamic>>.from(results);
@@ -46,14 +46,14 @@ class GradingService {
   }) async {
     try {
       const sql = """
-        SELECT sg.siswa_id as student_id, sg.nilai as score, sg.jenis_ujian as type,
-               s.nama as student_name, s.nis,
-               sub.nama as subject_name, sub.kkm
-        FROM nilai_siswa sg
-        JOIN students s ON sg.siswa_id = s.id
-        JOIN subjects sub ON sg.mapel_id = sub.id
-        WHERE s.kelas_id = ? AND sg.tahun_ajaran_id = ?
-        ORDER BY s.nama, sub.nama
+        SELECT sg.student_id, sg.score, sg.type,
+               s.name as student_name, s.nis,
+               sub.name as subject_name, sub.min_score
+        FROM student_grades sg
+        JOIN students s ON sg.student_id = s.id
+        JOIN subjects sub ON sg.subject_id = sub.id
+        WHERE s.class_id = ? AND sg.semester_id = ?
+        ORDER BY s.name, sub.name
       """;
       final results = await _d1Service.query(sql, params: [classId, semesterId]);
       return List<Map<String, dynamic>>.from(results);
@@ -73,10 +73,10 @@ class GradingService {
   }) async {
     try {
       const sql = """
-        INSERT INTO nilai_siswa (id, siswa_id, mapel_id, tahun_ajaran_id, nilai, jenis_ujian)
+        INSERT INTO student_grades (id, student_id, subject_id, semester_id, score, type)
         VALUES (?, ?, ?, ?, ?, ?)
-        ON CONFLICT(siswa_id, mapel_id, tahun_ajaran_id, jenis_ujian) DO UPDATE SET
-          nilai = excluded.nilai
+        ON CONFLICT(student_id, subject_id, semester_id, type) DO UPDATE SET
+          score = excluded.score
       """;
       final id = '${studentId}_${subjectId}_${semesterId}_$type';
       await _d1Service.query(sql, params: [id, studentId, subjectId, semesterId, score, type]);
@@ -114,14 +114,14 @@ class GradingService {
   Future<List<Map<String, dynamic>>> fetchExamSchedules(String semesterId) async {
     try {
       const sql = """
-        SELECT es.id, es.tanggal_ujian as exam_date, es.jam_mulai as start_time, es.jam_selesai as end_time, es.ruangan as room, es.jenis_ujian as type,
-               sub.nama as subject_name, sub.kode as subject_code,
-               c.nama as class_name
-        FROM jadwal_ujian es
-        JOIN subjects sub ON es.mapel_id = sub.id
-        LEFT JOIN classes c ON es.kelas_id = c.id
-        WHERE es.tahun_ajaran_id = ?
-        ORDER BY es.tanggal_ujian ASC, es.jam_mulai ASC
+        SELECT es.id, es.exam_date, es.start_time, es.end_time, es.room, es.type,
+               COALESCE(sub.name, es.subject_name) as subject_name, sub.code as subject_code,
+               c.name as class_name
+        FROM exam_schedules es
+        LEFT JOIN subjects sub ON es.subject_id = sub.id
+        LEFT JOIN classes c ON es.class_id = c.id
+        WHERE es.semester_id = ?
+        ORDER BY es.exam_date ASC, es.start_time ASC
       """;
       final results = await _d1Service.query(sql, params: [semesterId]);
       return List<Map<String, dynamic>>.from(results);
@@ -145,7 +145,7 @@ class GradingService {
     try {
       final id = 'exam_${DateTime.now().millisecondsSinceEpoch}';
       const sql = """
-        INSERT INTO jadwal_ujian (id, mapel_id, kelas_id, tahun_ajaran_id, tanggal_ujian, jam_mulai, jam_selesai, ruangan, jenis_ujian)
+        INSERT INTO exam_schedules (id, subject_id, class_id, semester_id, exam_date, start_time, end_time, room, type)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       """;
       await _d1Service.query(sql, params: [
@@ -160,7 +160,7 @@ class GradingService {
   /// Hapus jadwal ujian
   Future<void> deleteExamSchedule(String id) async {
     try {
-      await _d1Service.query("DELETE FROM jadwal_ujian WHERE id = ?", params: [id]);
+      await _d1Service.query("DELETE FROM exam_schedules WHERE id = ?", params: [id]);
     } catch (e) {
       debugPrint("Error deleteExamSchedule: $e");
       rethrow;
@@ -171,7 +171,7 @@ class GradingService {
   // ABSENSI (ATTENDANCE)
   // ══════════════════════════════════════════════════════
 
-  /// Simpan absensi harian siswa (batch)
+  /// Simpan attendance harian siswa (batch)
   Future<void> saveAttendanceBatch({
     required String classId,
     required String teacherId,
@@ -182,11 +182,11 @@ class GradingService {
       try {
         final id = 'att_${att['student_id']}_$date';
         const sql = """
-          INSERT INTO absensi (id, siswa_id, kelas_id, guru_id, tanggal, status, keterangan)
+          INSERT INTO attendance (id, student_id, class_id, teacher_id, date, status, notes)
           VALUES (?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(siswa_id, tanggal) DO UPDATE SET
+          ON CONFLICT(student_id, date) DO UPDATE SET
             status = excluded.status,
-            keterangan = excluded.keterangan
+            notes = excluded.notes
         """;
         await _d1Service.query(sql, params: [
           id,
@@ -203,19 +203,19 @@ class GradingService {
     }
   }
 
-  /// Rekap absensi siswa dalam satu periode
+  /// Rekap attendance siswa dalam satu periode
   Future<Map<String, dynamic>> fetchAttendanceSummary({
     required String studentId,
-    required String semesterId,
+    String? semesterId,
   }) async {
     try {
       const sql = """
         SELECT status, COUNT(*) as total
-        FROM absensi
-        WHERE siswa_id = ? AND tahun_ajaran_id = ?
+        FROM attendance
+        WHERE student_id = ?
         GROUP BY status
       """;
-      final results = await _d1Service.query(sql, params: [studentId, semesterId]);
+      final results = await _d1Service.query(sql, params: [studentId]);
       
       final summary = <String, int>{'hadir': 0, 'izin': 0, 'sakit': 0, 'alpha': 0};
       for (final row in results) {

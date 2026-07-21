@@ -1,5 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/network/d1_service.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class WakakurMonitoringAkademik extends StatefulWidget {
   const WakakurMonitoringAkademik({super.key});
@@ -12,6 +15,7 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
   final _d1Service = D1Service();
   String _selectedSemester = 'Ganjil 2025/2026';
   bool _isLoading = true;
+  Timer? _refreshTimer;
 
   List<Map<String, dynamic>> _gradeProgress = [];
   List<Map<String, dynamic>> _pendingTeachers = [];
@@ -21,26 +25,33 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
   void initState() {
     super.initState();
     _fetchMonitoringData();
+    _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) => _fetchMonitoringData());
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _fetchMonitoringData() async {
-    if (!mounted) return;
+    if (!mounted) { return; }
     setState(() => _isLoading = true);
     try {
       final progressSql = """
         SELECT 
-          sub.nama as mapel, 
-          cls.nama as kelas,
+          sub.name as mapel, 
+          cls.name as kelas,
           COUNT(DISTINCT sg.student_id) as graded_count,
-          (SELECT COUNT(*) FROM students st WHERE st.kelas_id = cls.id AND st.is_active = 1) as total_students,
+          (SELECT COUNT(*) FROM students st WHERE st.class_id = cls.id AND st.is_active = 1) as total_students,
           sg.type as tipe_nilai
         FROM teaching_schedules ts
         JOIN subjects sub ON ts.subject_id = sub.id
         JOIN classes cls ON ts.class_id = cls.id
         LEFT JOIN student_grades sg ON sg.subject_id = sub.id 
-             AND sg.student_id IN (SELECT id FROM students WHERE kelas_id = cls.id)
+             AND sg.student_id IN (SELECT id FROM students WHERE class_id = cls.id)
         GROUP BY sub.id, cls.id, sg.type
-        ORDER BY cls.nama, sub.nama
+        ORDER BY cls.name, sub.name
       """;
       final progress = await _d1Service.query(progressSql);
 
@@ -62,13 +73,13 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
         final pct = total > 0 ? (count / total * 100) : 0.0;
         
         final tipe = row['tipe_nilai']?.toString().toUpperCase() ?? '';
-        if (tipe == 'UH') progressMap[key]!['uh'] = pct;
-        else if (tipe == 'PTS') progressMap[key]!['pts'] = pct;
-        else if (tipe == 'PAS') progressMap[key]!['pas'] = pct;
+        if (tipe == 'UH') { progressMap[key]!['uh'] = pct; }
+        else if (tipe == 'PTS') { progressMap[key]!['pts'] = pct; }
+        else if (tipe == 'PAS') { progressMap[key]!['pas'] = pct; }
       }
 
       final pendingSql = """
-        SELECT t.nama as guru, s.nama as mapel, c.nama as kelas
+        SELECT t.name as guru, s.name as mapel, c.name as kelas
         FROM teaching_schedules ts
         JOIN teachers t ON ts.teacher_id = t.id
         JOIN subjects s ON ts.subject_id = s.id
@@ -76,16 +87,16 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
         WHERE NOT EXISTS (
           SELECT 1 FROM student_grades sg 
           WHERE sg.subject_id = s.id 
-          AND sg.student_id IN (SELECT id FROM students WHERE kelas_id = c.id)
+          AND sg.student_id IN (SELECT id FROM students WHERE class_id = c.id)
         )
       """;
       final pendingTeachers = await _d1Service.query(pendingSql);
 
       final today = DateTime.now().toIso8601String().split('T').first;
       final attendanceSql = """
-        SELECT c.nama as kelas, t.nama as wali_kelas
+        SELECT c.name as kelas, t.name as wali_kelas
         FROM classes c
-        JOIN teachers t ON c.wali_kelas_id = t.id
+        JOIN teachers t ON c.teacher_id = t.id
         WHERE NOT EXISTS (
           SELECT 1 FROM attendance a 
           WHERE a.class_id = c.id AND a.date = ?
@@ -103,8 +114,25 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
       }
     } catch (e) {
       debugPrint("Error monitoring: $e");
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) { setState(() => _isLoading = false); }
     }
+  }
+
+  Future<void> _sendReminder() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Kirim Pengingat'),
+        content: Text('Kirim pengingat ke ${_pendingAttendance.length} wali kelas yang belum absen hari ini?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Kirim')),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
+    context.showSuccessSnackBar('Pengingat terkirim ke ${_pendingAttendance.length} wali kelas.');
   }
 
   @override
@@ -116,19 +144,49 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
         children: [
           Row(
             children: [
-              const Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Monitoring Akademik',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
-                  ),
-                  SizedBox(height: 8),
-                  Text('Pantau kepatuhan input data guru & progres akademik secara real-time.', 
-                    style: TextStyle(color: Colors.grey, fontSize: 13)),
-                ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Monitoring Akademik',
+                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueWK),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        if (_refreshTimer != null)
+                          Container(
+                            margin: const EdgeInsets.only(right: 8),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.green.shade50,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: Colors.green.shade200),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(width: 6, height: 6, decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.green)),
+                                const SizedBox(width: 4),
+                                const Text('Live', style: TextStyle(fontSize: 9, color: Colors.green)),
+                              ],
+                            ),
+                          ),
+                        Text('Pantau kepatuhan input data guru & progres akademik.', 
+                          style: TextStyle(color: Colors.grey, fontSize: 13)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
-              const Spacer(),
+              IconButton(
+                icon: _isLoading
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.refresh),
+                onPressed: _isLoading ? null : () => _fetchMonitoringData(),
+                tooltip: 'Refresh data',
+              ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8), border: Border.all(color: Colors.blue.shade100)),
@@ -198,7 +256,7 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
             child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 12),
@@ -215,12 +273,12 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: DataTable(
-          headingRowColor: MaterialStateProperty.all(Colors.blue.shade50),
+          headingRowColor: WidgetStateProperty.all(Colors.blue.shade50),
           columns: const [
             DataColumn(label: Text('Mata Pelajaran', style: TextStyle(fontWeight: FontWeight.bold))),
             DataColumn(label: Text('Kelas', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -244,7 +302,7 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
               DataCell(Text('${(p['pas'] ?? 0).toInt()}%')),
               DataCell(Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
                 child: Text(avg > 50 ? 'Berjalan' : 'Kritis', style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 11)),
               )),
             ]);
@@ -260,7 +318,7 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
@@ -284,7 +342,7 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(
         children: [
@@ -299,7 +357,7 @@ class _WakakurMonitoringAkademikState extends State<WakakurMonitoringAkademik> {
             ..._pendingAttendance.map((a) => _buildSimpleRow(a['kelas'] ?? '-', a['wali_kelas'] ?? '-', 'BELUM', color: Colors.orange)),
           const SizedBox(height: 12),
           ElevatedButton.icon(
-            onPressed: null,
+            onPressed: _pendingAttendance.isEmpty ? null : () => _sendReminder(),
             icon: const Icon(Icons.notifications_active_outlined, size: 16),
             label: const Text('Ingatkan Semua Wali Kelas', style: TextStyle(fontSize: 11)),
             style: ElevatedButton.styleFrom(

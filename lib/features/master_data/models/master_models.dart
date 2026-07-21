@@ -49,6 +49,7 @@ class Teacher {
   final String id;
   final String? nip;
   final String name;
+  final String? email;
   final bool isWaliKelas;
   final bool isActive;
 
@@ -56,6 +57,7 @@ class Teacher {
     required this.id,
     this.nip,
     required this.name,
+    this.email,
     this.isWaliKelas = false,
     this.isActive = true,
   });
@@ -64,6 +66,7 @@ class Teacher {
         id: json['id'],
         nip: json['nip'],
         name: json['nama'] ?? json['name'] ?? '',
+        email: json['email'],
         isWaliKelas: json['is_wali_kelas'] ?? false,
         isActive: json['is_active'] ?? true,
       );
@@ -71,6 +74,7 @@ class Teacher {
   Map<String, dynamic> toJson() => {
         'nip': nip,
         'nama': name,
+        'email': email,
         'is_wali_kelas': isWaliKelas,
       };
 }
@@ -125,7 +129,7 @@ class Subject {
         id: json['id'],
         code: json['kode'] ?? json['code'],
         name: json['nama'] ?? json['name'] ?? '',
-        kkm: json['kkm'] ?? 75,
+        kkm: json['kkm'] ?? json['min_score'] ?? 75,
       );
 
   Map<String, dynamic> toJson() => {
@@ -138,22 +142,26 @@ class Subject {
 class AcademicYear {
   final String id;
   final String year;
+  final String semester;
   final bool isActive;
 
   AcademicYear({
     required this.id,
     required this.year,
+    this.semester = 'Ganjil',
     required this.isActive,
   });
 
   factory AcademicYear.fromJson(Map<String, dynamic> json) => AcademicYear(
         id: json['id'],
-        year: json['tahun'] ?? json['year'] ?? '',
+        year: json['year_name'] ?? json['tahun'] ?? json['year'] ?? '',
+        semester: json['semester'] ?? 'Ganjil',
         isActive: json['is_active'] ?? false,
       );
 
   Map<String, dynamic> toJson() => {
-        'tahun': year,
+        'year_name': year,
+        'semester': semester,
         'is_active': isActive,
       };
 }

@@ -1,28 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/providers/auth_provider.dart';
 import '../services/bimbel_service.dart';
+import '../../../core/utils/context_extensions.dart';
 
-class BimbelNilaiScreen extends StatefulWidget {
+class BimbelNilaiScreen extends ConsumerStatefulWidget {
   final bool isRekap;
   final String sessionId;
   final String programId;
+  final String? teacherId;
 
   const BimbelNilaiScreen({
     super.key,
     required this.isRekap,
     required this.sessionId,
     required this.programId,
+    this.teacherId,
   });
 
   @override
-  State<BimbelNilaiScreen> createState() => _BimbelNilaiScreenState();
+  ConsumerState<BimbelNilaiScreen> createState() => _BimbelNilaiScreenState();
 }
 
-class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
+class _BimbelNilaiScreenState extends ConsumerState<BimbelNilaiScreen> {
   final _service = BimbelService();
   List<Map<String, dynamic>> _participants = [];
   List<Map<String, dynamic>> _progress     = [];
   bool _isLoading = true;
   bool _isSaving  = false;
+  bool _isSubmitting = false;
 
   // Map studentId → TextEditingController nilai
   final Map<String, TextEditingController> _controllers = {};
@@ -59,14 +65,14 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
             text: existing.isNotEmpty ? (existing['notes'] ?? '') : '');
       }
 
-      setState(() {
+      if (mounted) setState(() {
         _participants = participants;
         _progress     = progress;
         _isLoading    = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
-      _showSnack('Gagal memuat data: $e');
+      if (mounted) setState(() => _isLoading = false);
+      _showSnack('Gagal memuat data. Coba beberapa saat lagi.');
     }
   }
 
@@ -88,18 +94,45 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
       }
       _showSnack('Nilai berhasil disimpan!', success: true);
     } catch (e) {
-      _showSnack('Gagal menyimpan: $e');
+      _showSnack('Gagal menyimpan nilai. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  Future<void> _submitForApproval() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ajukan Approval'),
+        content: const Text('Setelah diajukan, nilai tidak bisa diedit sampai Waka Kurikulum menyetujui atau menolak. Lanjutkan?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          ElevatedButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ajukan')),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final userId = ref.read(authProvider).user?.id;
+      final teacherId = widget.teacherId ?? userId ?? '';
+      await _service.submitForApproval(widget.sessionId, teacherId);
+      if (mounted) _showSnack('Nilai diajukan ke Waka Kurikulum!', success: true);
+      if (mounted) _loadData();
+    } catch (e) {
+      if (mounted) _showSnack('Gagal mengajukan nilai. Coba beberapa saat lagi.');
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 
   void _showSnack(String msg, {bool success = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: success ? Colors.green : Colors.red,
-      behavior: SnackBarBehavior.floating,
-    ));
+    if (success) {
+      context.showSuccessSnackBar(msg);
+    } else {
+      context.showErrorSnackBar(msg);
+    }
   }
 
   Color _scoreColor(double score) {
@@ -127,7 +160,7 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
-          if (!widget.isRekap)
+          if (!widget.isRekap) ...[
             TextButton(
               onPressed: _isSaving ? null : _saveNilai,
               child: _isSaving
@@ -136,6 +169,15 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
                   : const Text('Simpan',
                       style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
             ),
+            TextButton(
+              onPressed: (_isSubmitting || _isSaving) ? null : _submitForApproval,
+              child: _isSubmitting
+                  ? const SizedBox(width: 20, height: 20,
+                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Ajukan',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            ),
+          ],
         ],
       ),
       body: _isLoading
@@ -184,14 +226,14 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
                         final p   = _participants[index];
                         final sid = p['student_id'] as String;
 
-                        if (widget.isRekap) {
-                          final prog = _progress.firstWhere(
-                              (pr) => pr['student_id'] == sid, orElse: () => {});
-                          final score = prog.isNotEmpty
-                              ? (prog['score'] as num?)?.toDouble() ?? 0
-                              : 0.0;
-                          return _buildRekapTile(p, score, prog['notes'] ?? '');
-                        }
+        if (widget.isRekap) {
+          final prog = _progress.firstWhere(
+              (pr) => pr['student_id'] == sid, orElse: () => {});
+          final score = prog.isNotEmpty
+              ? (prog['score'] as num?)?.toDouble() ?? 0
+              : 0.0;
+          return _buildRekapTile(p, score, prog['notes'] ?? '', prog['status'] as String? ?? 'draft');
+        }
                         return _buildInputTile(p, sid);
                       },
                     ),
@@ -271,7 +313,7 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
     );
   }
 
-  Widget _buildRekapTile(Map<String, dynamic> p, double score, String notes) {
+  Widget _buildRekapTile(Map<String, dynamic> p, double score, String notes, String status) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -282,7 +324,7 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
       child: Row(children: [
         CircleAvatar(
           radius: 20,
-          backgroundColor: _scoreColor(score).withOpacity(0.1),
+          backgroundColor: _scoreColor(score).withValues(alpha: 0.1),
           child: Text(
             score.toStringAsFixed(0),
             style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: _scoreColor(score)),
@@ -296,6 +338,9 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
               style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
           if (notes.isNotEmpty)
             Text('Ket: $notes', style: const TextStyle(fontSize: 11, color: Colors.blueGrey)),
+          Row(children: [
+            _statusChip(status),
+          ]),
         ])),
         // Progress bar mini
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
@@ -317,17 +362,47 @@ class _BimbelNilaiScreenState extends State<BimbelNilaiScreen> {
     );
   }
 
+  Widget _statusChip(String status) {
+    Color color;
+    String label;
+    switch (status) {
+      case 'pending':
+        color = Colors.orange;
+        label = 'Menunggu';
+        break;
+      case 'approved':
+        color = Colors.green;
+        label = 'Disetujui';
+        break;
+      case 'rejected':
+        color = Colors.red;
+        label = 'Ditolak';
+        break;
+      default:
+        color = Colors.grey;
+        label = 'Draft';
+    }
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(label, style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600)),
+    );
+  }
+
   Widget _statCard(String label, String value, Color color) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: color.withOpacity(0.15),
+          color: color.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Column(children: [
           Text(value, style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 16)),
-          Text(label, style: TextStyle(color: color.withOpacity(0.8), fontSize: 10)),
+          Text(label, style: TextStyle(color: color.withValues(alpha: 0.8), fontSize: 10)),
         ]),
       ),
     );

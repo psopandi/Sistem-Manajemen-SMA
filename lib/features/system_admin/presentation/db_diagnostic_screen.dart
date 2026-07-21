@@ -47,15 +47,15 @@ class _DbDiagnosticScreenState extends State<DbDiagnosticScreen> {
         });
       }
 
-      setState(() {
+      if (mounted) setState(() {
         _tableStats = stats;
       });
     } catch (e) {
-      setState(() {
+      if (mounted) setState(() {
         _error = e.toString();
       });
     } finally {
-      setState(() {
+      if (mounted) setState(() {
         _isLoading = false;
       });
     }
@@ -63,25 +63,32 @@ class _DbDiagnosticScreenState extends State<DbDiagnosticScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Diagnostik Database D1'),
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            onPressed: _isLoading ? null : _checkDatabase,
-            icon: const Icon(Icons.refresh),
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+          child: Row(
+            children: [
+              const Expanded(child: Text('Diagnostik Database D1', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold))),
+              IconButton(
+                onPressed: _isLoading ? null : _checkDatabase,
+                icon: const Icon(Icons.refresh),
+                tooltip: 'Refresh',
+              ),
+            ],
           ),
-        ],
-      ),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : _error != null
-          ? _buildErrorState()
-          : _tableStats.isEmpty
-            ? _buildEmptyState()
-            : _buildStatsList(),
+        ),
+        const Divider(),
+        Expanded(
+          child: _isLoading 
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+              ? _buildErrorState()
+              : _tableStats.isEmpty
+                ? _buildEmptyState()
+                : _buildStatsList(),
+        ),
+      ],
     );
   }
 

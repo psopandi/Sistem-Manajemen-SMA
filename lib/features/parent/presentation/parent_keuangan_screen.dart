@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../../core/network/d1_service.dart';
 import '../services/parent_service.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ParentKeuanganScreen extends StatefulWidget {
   final String studentId;
@@ -31,7 +31,7 @@ class _ParentKeuanganScreenState extends State<ParentKeuanganScreen> {
         _service.getStudentFinances(widget.studentId),
       ]);
       
-      setState(() {
+      if (mounted) setState(() {
         _payments = results[1] as List<Map<String, dynamic>>;
         _isLoading = false;
       });
@@ -45,8 +45,8 @@ class _ParentKeuanganScreenState extends State<ParentKeuanganScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Keuangan Siswa'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF2B3674),
+        backgroundColor: AppColors.blueGM,
+        foregroundColor: Colors.white,
         elevation: 0,
       ),
       backgroundColor: const Color(0xFFF8FAFC),
@@ -60,11 +60,11 @@ class _ParentKeuanganScreenState extends State<ParentKeuanganScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Tagihan Lainnya', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+                  const Text('Tagihan Lainnya', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark)),
                   const SizedBox(height: 16),
                   _buildOtherFeesList(),
                   const SizedBox(height: 32),
-                  const Text('Riwayat Pembayaran SPP', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+                  const Text('Riwayat Pembayaran SPP', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.textDark)),
                   const SizedBox(height: 16),
                   _buildPaymentList(),
                 ],
@@ -183,16 +183,7 @@ class _ParentKeuanganScreenState extends State<ParentKeuanganScreen> {
   }
 
   Future<Map<String, dynamic>> _loadFiscalInfo() async {
-    final d1 = D1Service();
-    final res = await d1.query("SELECT academic_start_month FROM system_settings WHERE id = 1 LIMIT 1");
-    int start = res.isNotEmpty ? (res.first['academic_start_month'] ?? 7) : 7;
-    
-    final allMonths = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    List<String> generated = [];
-    for (int i = 0; i < 12; i++) {
-      int index = (start - 1 + i) % 12;
-      generated.add(allMonths[index]);
-    }
-    return {'months': generated};
+    final months = await _service.getFiscalMonths();
+    return {'months': months};
   }
 }

@@ -46,7 +46,7 @@ class SystemSettings {
     }
 
     return SystemSettings(
-      schoolName: json['school_name'] ?? 'SI Madrasah',
+      schoolName: json['school_name'] ?? 'SI SMA',
       appName: json['app_name'] ?? 'Selamat Datang di Informasi Akademik Sekolah',
       headmasterName: json['headmaster_name'] ?? 'H. Ahmad Syaifuddin, M.Pd',
       logoUrl: json['logo_url'],

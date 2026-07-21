@@ -10,12 +10,12 @@ class TeacherService {
   Future<List<TeachingSchedule>> fetchScheduleByTeacher(String teacherId) async {
     try {
       final sql = """
-        SELECT ts.*, c.nama as class_name, s.nama as subject_name, t.jam_mulai as start_time, t.jam_selesai as end_time, t.hari as day
-        FROM jadwal_pelajaran ts
-        JOIN classes c ON ts.kelas_id = c.id
-        JOIN subjects s ON ts.mapel_id = s.id
+        SELECT ts.*, c.name as class_name, s.name as subject_name, t.start_time, t.end_time, t.day
+        FROM teaching_schedules ts
+        JOIN classes c ON ts.class_id = c.id
+        JOIN subjects s ON ts.subject_id = s.id
         JOIN time_slots t ON ts.time_slot_id = t.id
-        WHERE ts.guru_id = ?
+        WHERE ts.teacher_id = ?
       """;
       final results = await _d1Service.query(sql, params: [teacherId]);
       return results.map((e) => TeachingSchedule.fromJson(e as Map<String, dynamic>)).toList();
@@ -28,7 +28,7 @@ class TeacherService {
   /// Mengambil profil guru berdasarkan user_id
   Future<Map<String, dynamic>?> getTeacherProfileByUserId(String userId) async {
     try {
-      final sql = "SELECT id, nip, nama, is_wali_kelas FROM teachers WHERE user_id = ? LIMIT 1";
+      final sql = "SELECT id, nip, name, is_wali_kelas FROM teachers WHERE user_id = ? LIMIT 1";
       final results = await _d1Service.query(sql, params: [userId]);
       return results.isNotEmpty ? results.first : null;
     } catch (e) {
@@ -40,7 +40,7 @@ class TeacherService {
   /// Mengambil daftar siswa dalam satu kelas
   Future<List<Map<String, dynamic>>> fetchStudentsByClass(String classId) async {
     try {
-      final sql = "SELECT id, nis, nama FROM students WHERE kelas_id = ? AND status = 'active' ORDER BY nama";
+      final sql = "SELECT id, nis, name FROM students WHERE class_id = ? AND status = 'active' ORDER BY name";
       final results = await _d1Service.query(sql, params: [classId]);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) {

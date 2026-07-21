@@ -1,34 +1,32 @@
 ﻿import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import '../../../core/network/d1_service.dart';
-import 'package:flutter/foundation.dart';
 import '../models/system_settings_model.dart';
-import 'package:flutter/foundation.dart';
 
 class SystemService {
   final _d1Service = D1Service();
 
-  // Simple obfuscation for keys
-  String _obfuscate(String key) => base64.encode(utf8.encode(key));
-  String _deobfuscate(String obfuscated) {
-    try {
-      return utf8.decode(base64.decode(obfuscated));
-    } catch (_) {
-      return obfuscated;
-    }
+  /// Enkripsi AI keys menggunakan AES-GCM via Worker (server-side)
+  Future<String> _encryptKey(String key) async {
+    if (key.isEmpty) return key;
+    return await _d1Service.encrypt(key);
+  }
+
+  /// Dekripsi AI keys menggunakan AES-GCM via Worker
+  Future<String> _decryptKey(String encrypted) async {
+    if (encrypted.isEmpty || !encrypted.contains('.')) return encrypted;
+    return await _d1Service.decrypt(encrypted);
   }
 
   Future<SystemSettings> fetchSettings() async {
     try {
-      // Pastikan kolom baru ada
-      await _ensureSppColumns();
 
       final sql = "SELECT * FROM system_settings WHERE id = 1 LIMIT 1";
       final results = await _d1Service.query(sql);
 
       if (results.isEmpty) {
         return SystemSettings(
-          schoolName: 'SI Madrasah',
+          schoolName: 'SI SMA',
           appName: 'Selamat Datang di Informasi Akademik Sekolah',
           headmasterName: 'H. Ahmad Syaifuddin, M.Pd',
           guruAiKeys: [],
@@ -46,18 +44,24 @@ class SystemService {
       try {
         if (row['guru_ai_keys'] != null) {
           final decoded = jsonDecode(row['guru_ai_keys']) as List;
-          guruKeys = decoded.map((e) => _deobfuscate(e.toString())).toList();
+          for (final e in decoded) {
+            final decrypted = await _decryptKey(e.toString());
+            guruKeys.add(decrypted);
+          }
         }
         if (row['belajar_ai_keys'] != null) {
           final decoded = jsonDecode(row['belajar_ai_keys']) as List;
-          belajarKeys = decoded.map((e) => _deobfuscate(e.toString())).toList();
+          for (final e in decoded) {
+            final decrypted = await _decryptKey(e.toString());
+            belajarKeys.add(decrypted);
+          }
         }
       } catch (e) {
         debugPrint("Error decoding keys: $e");
       }
 
       return SystemSettings(
-        schoolName: row['school_name'] ?? 'SI Madrasah',
+        schoolName: row['school_name'] ?? 'SI SMA',
         appName: row['app_name'] ?? 'Selamat Datang di Informasi Akademik Sekolah',
         headmasterName: row['headmaster_name'] ?? 'H. Ahmad Syaifuddin, M.Pd',
         logoUrl: row['logo_url'],
@@ -77,13 +81,18 @@ class SystemService {
     } catch (e) {
       debugPrint("Error fetchSettings: $e");
       return SystemSettings(
-        schoolName: 'SI Madrasah',
+        schoolName: 'SI SMA',
         appName: 'Selamat Datang di Informasi Akademik Sekolah',
         headmasterName: 'H. Ahmad Syaifuddin, M.Pd',
         guruAiKeys: [],
         belajarAiKeys: [],
       );
     }
+  }
+
+  static Future<void> init() async {
+    final service = SystemService();
+    await service._ensureSppColumns();
   }
 
   Future<void> _ensureSppColumns() async {
@@ -97,8 +106,14 @@ class SystemService {
 
   Future<void> updateSettings(SystemSettings settings) async {
     try {
-      final guruKeysJson = jsonEncode(settings.guruAiKeys.map(_obfuscate).toList());
-      final belajarKeysJson = jsonEncode(settings.belajarAiKeys.map(_obfuscate).toList());
+      // Encrypt AI keys via Worker sebelum disimpan
+      final encryptedGuruKeys = await Future.wait(
+        settings.guruAiKeys.map((k) => _encryptKey(k)));
+      final encryptedBelajarKeys = await Future.wait(
+        settings.belajarAiKeys.map((k) => _encryptKey(k)));
+
+      final guruKeysJson = jsonEncode(encryptedGuruKeys.toList());
+      final belajarKeysJson = jsonEncode(encryptedBelajarKeys.toList());
 
       final sql = """
         INSERT INTO system_settings (

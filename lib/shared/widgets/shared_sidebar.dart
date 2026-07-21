@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/system_provider.dart';
+import '../../core/providers/announcement_provider.dart';
+import '../../core/theme/app_colors.dart';
 
 class SharedSidebar extends ConsumerWidget {
   final int selectedIndex;
@@ -19,7 +22,8 @@ class SharedSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final systemSettings = ref.watch(systemSettingsProvider).value;
-    final primaryColor = accentColor ?? const Color(0xFF2B3674);
+    final primaryColor = accentColor ?? AppColors.blueWK;
+    final unreadCountAsync = ref.watch(unreadAnnouncementCountProvider);
 
     return Container(
       width: 250,
@@ -34,13 +38,13 @@ class SharedSidebar extends ConsumerWidget {
             child: Row(
               children: [
                 if (systemSettings?.logoUrl != null)
-                  Image.network(systemSettings!.logoUrl!, height: 32, errorBuilder: (_, __, ___) => _buildDefaultLogo(primaryColor))
+                  CachedNetworkImage(imageUrl: systemSettings!.logoUrl!, height: 32, errorWidget: (_, __, ___) => _buildDefaultLogo(primaryColor))
                 else
                   _buildDefaultLogo(primaryColor),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    systemSettings?.schoolName ?? 'SI Madrasah',
+                    systemSettings?.schoolName ?? 'SI SMA',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -76,10 +80,10 @@ class SharedSidebar extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: isSelected ? primaryColor.withOpacity(0.05) : Colors.transparent,
+                        color: isSelected ? primaryColor.withValues(alpha: 0.05) : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         border: isSelected 
-                          ? Border.all(color: primaryColor.withOpacity(0.1))
+                          ? Border.all(color: primaryColor.withValues(alpha: 0.1))
                           : null,
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
@@ -101,6 +105,24 @@ class SharedSidebar extends ConsumerWidget {
                               ),
                             ),
                           ),
+                          if (item['badge'] == true)
+                            unreadCountAsync.when(
+                              data: (count) => count > 0
+                                  ? Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red.shade500,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        count > 99 ? '99+' : count.toString(),
+                                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                      ),
+                                    )
+                                  : const SizedBox(),
+                              loading: () => const SizedBox(),
+                              error: (_, __) => const SizedBox(),
+                            ),
                         ],
                       ),
                     ),

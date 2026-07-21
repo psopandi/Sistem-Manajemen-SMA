@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../core/router/app_router.dart';
 import '../../core/network/d1_service.dart';
 import '../../core/providers/auth_provider.dart';
 import 'headmaster_academic_report.dart';
 import 'headmaster_finance_report.dart';
 import 'headmaster_announcement.dart';
+import 'km_sign_reports_screen.dart';
 import '../../shared/widgets/shared_top_bar.dart';
 import '../../shared/widgets/shared_sidebar.dart';
+import '../../core/theme/app_colors.dart';
 
 class HeadmasterDashboardScreen extends ConsumerStatefulWidget {
   const HeadmasterDashboardScreen({super.key});
@@ -23,8 +23,7 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
   bool _isLoading = true;
   
   int _totalSiswa = 0;
-  int _totalGuru = 0;
-  double _avgAttendance = 0.0; 
+  final double _avgAttendance = 0.0; 
   String _totalFinance = "Rp 0";
 
   final List<Map<String, dynamic>> _menuItems = [
@@ -32,6 +31,7 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
     {'title': 'Laporan Akademik', 'icon': Icons.school_outlined},
     {'title': 'Laporan Keuangan', 'icon': Icons.account_balance_wallet_outlined},
     {'title': 'Pengumuman', 'icon': Icons.campaign_outlined},
+    {'title': 'Counter-Sign Rapor', 'icon': Icons.edit_note_outlined},
   ];
 
   @override
@@ -46,25 +46,26 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
       final user = ref.read(authProvider).user;
       
       if (user != null) {
-        final siswaData = await _d1Service.query("SELECT COUNT(*) as count FROM students");
-        final guruData = await _d1Service.query("SELECT COUNT(*) as count FROM teachers");
+        final now = DateTime.now();
+        final monthStr = now.month.toString().padLeft(2, '0');
+        final yearStr = now.year.toString();
         
-        int totalMoney = 0;
-        try {
-          final now = DateTime.now();
-          final monthStr = now.month.toString().padLeft(2, '0');
-          final yearStr = now.year.toString();
-          final financeRes = await _d1Service.query(
+        final results = await Future.wait([
+          _d1Service.query("SELECT COUNT(*) as count FROM students"),
+          _d1Service.query(
             "SELECT SUM(amount) as total FROM pembayaran_spp WHERE paid_at LIKE ?",
             params: ["$yearStr-$monthStr%"]
-          );
-          totalMoney = (financeRes as List).isNotEmpty ? (financeRes.first['total'] ?? 0) : 0;
-        } catch (_) {}
+          ),
+        ]);
+        
+        final siswaData = results[0];
+        final financeRes = results[1];
+        final totalSiswa = siswaData.isNotEmpty ? (siswaData.first['count'] ?? 0) : 0;
+        final totalMoney = financeRes.isNotEmpty ? (financeRes.first['total'] ?? 0) : 0;
         
         if (mounted) {
           setState(() {
-            _totalSiswa = (siswaData as List).isNotEmpty ? (siswaData.first['count'] ?? 0) : 0;
-            _totalGuru = (guruData as List).isNotEmpty ? (guruData.first['count'] ?? 0) : 0;
+            _totalSiswa = totalSiswa;
             _totalFinance = "Rp ${totalMoney.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]}.')}";
             _isLoading = false;
           });
@@ -77,7 +78,8 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width > 800;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth > 800;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE),
@@ -88,7 +90,7 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
               selectedIndex: _selectedIndex,
               menuItems: _menuItems,
               onItemSelected: (index) => setState(() => _selectedIndex = index),
-              accentColor: const Color(0xFF2B3674),
+              accentColor: AppColors.blueKS,
             ),
           Expanded(
             child: Column(
@@ -115,7 +117,7 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
           selectedIndex: _selectedIndex,
           menuItems: _menuItems,
           onItemSelected: (index) => setState(() => _selectedIndex = index),
-          accentColor: const Color(0xFF2B3674),
+          accentColor: AppColors.blueKS,
         ),
       ) : null,
     );
@@ -127,11 +129,13 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
       case 1: return const HeadmasterAcademicReport();
       case 2: return const HeadmasterFinanceReport();
       case 3: return const HeadmasterAnnouncement();
+      case 4: return const KmSignReportsScreen();
       default: return _buildMainContent();
     }
   }
 
   Widget _buildMainContent() {
+    final screenWidth = MediaQuery.of(context).size.width;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -139,14 +143,14 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
         children: [
           const Text(
             'Ringkasan Eksekutif',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueKS),
           ),
           const SizedBox(height: 24),
           if (_isLoading)
             const Center(child: CircularProgressIndicator())
           else ...[
             GridView.count(
-              crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : 2,
+              crossAxisCount: screenWidth > 800 ? 4 : 2,
               crossAxisSpacing: 16,
               mainAxisSpacing: 16,
               childAspectRatio: 2.2,
@@ -163,7 +167,7 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
-              child: const Text('Monitoring data madrasah secara real-time dari Cloudflare D1.'),
+              child: const Text('Monitoring data sekolah secara real-time dari Cloudflare D1.'),
             ),
           ],
         ],
@@ -177,7 +181,7 @@ class _HeadmasterDashboardScreenState extends ConsumerState<HeadmasterDashboardS
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Row(
         children: [

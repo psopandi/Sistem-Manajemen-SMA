@@ -40,7 +40,7 @@ class ExamSchedulePdfHelper {
                       pw.Column(
                         crossAxisAlignment: pw.CrossAxisAlignment.end,
                         children: [
-                          pw.Text('SISTEM INFORMASI MADRASAH', style: pw.TextStyle(color: PdfColors.grey700, fontSize: 10)),
+                          pw.Text('SISTEM INFORMASI SMA', style: pw.TextStyle(color: PdfColors.grey700, fontSize: 10)),
                           pw.Text(DateTime.now().toString().split('.')[0], style: const pw.TextStyle(fontSize: 8)),
                         ],
                       ),
@@ -91,7 +91,7 @@ class ExamSchedulePdfHelper {
                                     children: [
                                       pw.Text(assigned['mapel']!, style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 9)),
                                       pw.SizedBox(height: 4),
-                                      pw.Text('Pws: ${assigned['pengawas']}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+                                      pw.Text('Pws: ${assigned['pengawas']}', style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
                                     ],
                                   )
                                 : pw.Text('-', textAlign: pw.TextAlign.center),
@@ -106,7 +106,7 @@ class ExamSchedulePdfHelper {
                 pw.Row(
                   mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                   children: [
-                    pw.Text('* Harap hadir 15 menit sebelum ujian dimulai', style: const pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic)),
+                    pw.Text('* Harap hadir 15 menit sebelum ujian dimulai', style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic)),
                     pw.Column(
                       children: [
                         pw.Text('Mengetahui,', style: const pw.TextStyle(fontSize: 10)),

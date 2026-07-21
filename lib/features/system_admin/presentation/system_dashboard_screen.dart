@@ -79,7 +79,7 @@ class SystemDashboardScreen extends ConsumerWidget {
                               ],
                             ),
                             loading: () => const Center(child: LinearProgressIndicator()),
-                            error: (e, _) => Text('Error: $e'),
+                            error: (e, _) => const Text('Gagal memuat data statistik.'),
                           ),
                           const SizedBox(height: 16),
                           Row(
@@ -103,7 +103,7 @@ class SystemDashboardScreen extends ConsumerWidget {
                               children: [
                                 const Text('Update Sistem Terkini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                                 const SizedBox(height: 8),
-                                Text('Versi 2.0 membawa fitur AI Sahabat Belajar untuk mempermudah analitik Madrasah.',
+                                Text('Versi 2.0 membawa fitur AI Sahabat Belajar untuk mempermudah analitik SMA.',
                                     style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
                                 const SizedBox(height: 12),
                                 Text('Baca Lebih Lanjut →', style: TextStyle(color: Colors.orange.shade700, fontWeight: FontWeight.bold, fontSize: 12)),
@@ -162,7 +162,7 @@ class SystemDashboardScreen extends ConsumerWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4)),
+          BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
         ],
       ),
       child: Column(
@@ -213,7 +213,7 @@ class SystemDashboardScreen extends ConsumerWidget {
                   ],
                 ),
                 // Garis Bergelombang Mockup
-                Center(child: Text('[ Grafik Dinamis FlChart akan di-render di sini ]', style: TextStyle(color: Colors.purple.withOpacity(0.3)))),
+                Center(child: Text('Grafik aktivitas akan ditampilkan di sini', style: TextStyle(color: Colors.purple.withValues(alpha: 0.3)))),
               ],
             ),
           ),
@@ -239,7 +239,7 @@ class SystemDashboardScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: isLight ? [BoxShadow(color: Colors.grey.withOpacity(0.1), blurRadius: 10)] : [],
+        boxShadow: isLight ? [BoxShadow(color: Colors.grey.withValues(alpha: 0.1), blurRadius: 10)] : [],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

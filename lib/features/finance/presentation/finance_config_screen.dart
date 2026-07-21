@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/system_provider.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
-import '../../../core/utils/context_extensions.dart';
-import '../../system_admin/models/system_settings_model.dart';
 
 class FinanceConfigScreen extends ConsumerStatefulWidget {
   const FinanceConfigScreen({super.key});
@@ -78,7 +77,7 @@ class _FinanceConfigScreenState extends ConsumerState<FinanceConfigScreen> with 
         children: [
           const Text(
             'Konfigurasi Keuangan',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueSA),
           ),
           const SizedBox(height: 8),
           Text(
@@ -145,9 +144,9 @@ class _FinanceConfigScreenState extends ConsumerState<FinanceConfigScreen> with 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10)]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+        Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.blueSA)),
         const SizedBox(height: 20),
         ...children,
       ]),

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/providers/promotion_provider.dart';
 import '../../core/providers/master_provider.dart';
-import '../../core/providers/academic_provider.dart';
 import '../../core/providers/auth_provider.dart';
-import '../master_data/models/master_models.dart';
 import 'models/promotion_models.dart';
+import '../../core/utils/context_extensions.dart';
 
 class WakakurKenaikanKelas extends ConsumerStatefulWidget {
   const WakakurKenaikanKelas({super.key});
@@ -53,14 +53,14 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
             children: [
               const Text(
                 'Manajemen Kenaikan Kelas & Kelulusan',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueWK),
               ),
               const SizedBox(height: 16),
               TabBar(
                 controller: _tabController,
-                labelColor: Colors.indigo.shade700,
+                labelColor: Colors.green.shade700,
                 unselectedLabelColor: Colors.grey,
-                indicatorColor: Colors.indigo.shade700,
+                indicatorColor: Colors.green.shade700,
                 isScrollable: true,
                 tabs: const [
                   Tab(text: 'Kriteria Kenaikan'),
@@ -222,7 +222,7 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
                         ],
                       ),
                     );
-                  }).toList(),
+                  }),
                   const SizedBox(height: 8),
                   TextButton.icon(
                     onPressed: () => _showAddCriteriaDialog(),
@@ -268,7 +268,7 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
       await ref.read(promotionServiceProvider).deleteCriteria(id);
       ref.invalidate(promotionCriteriaProvider);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal hapus: $e')));
+      context.showErrorSnackBar('Gagal menghapus kriteria. Coba beberapa saat lagi.');
     }
   }
 
@@ -337,13 +337,11 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
       ref.invalidate(promotionCriteriaProvider);
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Kebijakan berhasil diperbarui!'), backgroundColor: Colors.green),
-        );
+        context.showSuccessSnackBar('Kebijakan berhasil diperbarui!');
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal: $e'), backgroundColor: Colors.red));
+        context.showErrorSnackBar('Gagal menyimpan kebijakan. Coba beberapa saat lagi.');
       }
     }
   }
@@ -363,7 +361,7 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
           const SizedBox(width: 16),
           Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
           const Spacer(),
-          Text(value, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.indigo.shade700)),
+          Text(value, style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade700)),
         ],
       ),
     );
@@ -517,20 +515,20 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
     try {
       final service = ref.read(promotionServiceProvider);
       final results = await service.fetchPromotionEvaluations(_selectedFromClassId!);
-      setState(() {
+      if (mounted) setState(() {
         _evaluations = results;
         _filteredEvaluations = results;
         _isLoadingEvaluations = false;
       });
     } catch (e) {
-      setState(() => _isLoadingEvaluations = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+      if (mounted) setState(() => _isLoadingEvaluations = false);
+      context.showErrorSnackBar('Gagal memuat data evaluasi. Coba beberapa saat lagi.');
     }
   }
 
   Future<void> _executePromotion() async {
     if (_selectedToClassId == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pilih kelas tujuan atau status Lulus terlebih dahulu.')));
+      context.showSuccessSnackBar('Pilih kelas tujuan atau status Lulus terlebih dahulu.');
       return;
     }
 
@@ -552,7 +550,6 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
     try {
       final service = ref.read(promotionServiceProvider);
       final auth = ref.read(authProvider); // Assume authProvider gives current user
-      final activeSemester = ref.read(activeSemesterProvider).value;
 
       final studentIds = _evaluations
           .where((e) => e['manual_status'] == true)
@@ -566,21 +563,63 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
         isGraduation: _selectedToClassId == 'GRADUATE',
       );
 
-      setState(() {
+      if (mounted) setState(() {
         _evaluations = [];
         _selectedFromClassId = null;
         _isLoadingEvaluations = false;
       });
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Proses kenaikan kelas berhasil diselesaikan!'), backgroundColor: Colors.green));
+        context.showSuccessSnackBar('Proses kenaikan kelas berhasil diselesaikan!');
       }
     } catch (e) {
-      setState(() => _isLoadingEvaluations = false);
+      if (mounted) setState(() => _isLoadingEvaluations = false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Gagal eksekusi: $e'), backgroundColor: Colors.red));
+        context.showErrorSnackBar('Gagal mengeksekusi kenaikan kelas. Coba beberapa saat lagi.');
       }
     }
+  }
+
+  void _showAlumniDetail(Alumni alumni) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.school, color: Colors.blue),
+            const SizedBox(width: 12),
+            Expanded(child: Text(alumni.studentName, style: const TextStyle(fontSize: 18))),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _detailRow('NIS', alumni.studentNis),
+            const Divider(),
+            _detailRow('Tahun Lulus', alumni.graduationYear.toString()),
+            const Divider(),
+            _detailRow('Kelas Terakhir', alumni.lastClassName),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Tutup')),
+        ],
+      ),
+    );
+  }
+
+  Widget _detailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: Colors.grey.shade600)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
   }
 
   // ==========================================
@@ -619,7 +658,7 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 5)],
+                      boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 5)],
                     ),
                     child: Row(
                       children: [
@@ -636,9 +675,7 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
                           ),
                         ),
                         ElevatedButton(
-                          onPressed: () {
-                            // Detail riwayat bisa dikembangkan lebih lanjut
-                          },
+                          onPressed: () => _showAlumniDetail(alumni),
                           style: ElevatedButton.styleFrom(backgroundColor: Colors.blue.shade50, foregroundColor: Colors.blue.shade800, elevation: 0),
                           child: const Text('Lihat Riwayat'),
                         ),
@@ -649,7 +686,7 @@ class _WakakurKenaikanKelasState extends ConsumerState<WakakurKenaikanKelas> wit
               );
             },
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (err, __) => Center(child: Text('Gagal memuat alumni: $err')),
+            error: (err, __) => const Center(child: Text('Gagal memuat data alumni.')),
           ),
         ),
       ],

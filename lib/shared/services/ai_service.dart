@@ -2,9 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../features/system_admin/services/system_service.dart';
-import 'package:flutter/foundation.dart';
 import '../../features/system_admin/models/system_settings_model.dart';
-import 'package:flutter/foundation.dart';
 
 class AIService {
   final SystemService _systemService = SystemService();
@@ -20,14 +18,14 @@ class AIService {
       
       bool isGuru = assistantName.toLowerCase().contains('guru');
       String? engine = isGuru ? settings.guruAiEngine : settings.belajarAiEngine;
-      List<String> encodedKeys = isGuru ? settings.guruAiKeys : settings.belajarAiKeys;
+      List<String> keys = isGuru ? settings.guruAiKeys : settings.belajarAiKeys;
 
-      if (encodedKeys.isEmpty) {
+      if (keys.isEmpty) {
         return "API Key untuk $assistantName belum dikonfigurasi oleh Admin.";
       }
 
-      // Decode key (Simple Base64 as per IntegrationScreen logic)
-      String apiKey = _decodeKey(encodedKeys.first);
+      // Keys sudah didekripsi oleh SystemService.fetchSettings()
+      String apiKey = keys.first;
       
       if (engine?.contains('OpenAI') == true) {
         return await _callOpenAI(apiKey, prompt, history ?? []);
@@ -42,19 +40,11 @@ class AIService {
     }
   }
 
-  String _decodeKey(String encoded) {
-    try {
-      return utf8.decode(base64.decode(encoded));
-    } catch (e) {
-      return encoded; // Fallback if not base64
-    }
-  }
-
   Future<String> _callOpenAI(String apiKey, String prompt, List<Map<String, dynamic>> history) async {
     final url = Uri.parse('https://api.openai.com/v1/chat/completions');
     
     final messages = [
-      {'role': 'system', 'content': 'Anda adalah asisten AI di Sistem Informasi Madrasah. Berikan jawaban yang sopan dan membantu.'},
+      {'role': 'system', 'content': 'Anda adalah asisten AI di Sistem Informasi SMA. Berikan jawaban yang sopan dan membantu.'},
       ...history.map((m) => {
         'role': m['role'] == 'user' ? 'user' : 'assistant',
         'content': m['text'],

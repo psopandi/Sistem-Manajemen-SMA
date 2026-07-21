@@ -60,9 +60,9 @@ class _RoleAccessScreenState extends State<RoleAccessScreen> {
         await _fetchPermissions();
       }
     } catch (e) {
-      context.showErrorSnackBar('Gagal memuat role: $e');
+      if (mounted) context.showErrorSnackBar('Gagal memuat data role. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -88,7 +88,7 @@ class _RoleAccessScreenState extends State<RoleAccessScreen> {
     } catch (e) {
       debugPrint("Error fetching perms: $e");
     }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _savePermissions() async {
@@ -110,14 +110,12 @@ class _RoleAccessScreenState extends State<RoleAccessScreen> {
       }
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Hak akses berhasil disinkronisasi ke Cloudflare D1')),
-        );
+        context.showSuccessSnackBar('Hak akses berhasil disinkronisasi ke Cloudflare D1');
       }
     } catch (e) {
-      context.showErrorSnackBar('Gagal menyimpan: $e');
+      if (mounted) context.showErrorSnackBar('Gagal menyimpan hak akses. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

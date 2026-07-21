@@ -4,7 +4,7 @@ import '../../../core/router/app_router.dart';
 import 'system_dashboard_screen.dart';
 import 'user_management_screen.dart';
 import 'role_access_screen.dart';
-import 'monitoring_screen.dart';
+import '../../monitoring/presentation/monitoring_screen.dart';
 import 'backup_screen.dart';
 import 'integration_screen.dart';
 import 'app_settings_screen.dart';

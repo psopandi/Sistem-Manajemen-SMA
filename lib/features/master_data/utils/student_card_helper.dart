@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -58,7 +57,7 @@ class StudentCardHelper {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('SI MADRASAH', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900)),
+                    pw.Text('SI SMA', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blue900)),
                     pw.Text('Portal Orang Tua & Siswa', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600)),
                   ],
                 ),
@@ -75,13 +74,18 @@ class StudentCardHelper {
           pw.Text('Wali: ${s.parentName ?? "-"}', style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
           pw.SizedBox(height: 8),
           _rowInfo('Username', s.nis),
-          _rowInfo('Password', 'madrasah123'),
+          pw.SizedBox(height: 8),
+          pw.Align(
+            alignment: pw.Alignment.center,
+            child: pw.Text('Login Orang Tua: https://sma.sch.id/login', 
+              style: pw.TextStyle(fontSize: 7, color: PdfColors.blue700)),
+          ),
           pw.Spacer(),
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text('Akses: Siswa & Orang Tua', style: const pw.TextStyle(fontSize: 6, color: PdfColors.blue700)),
-              pw.Text('Simpan kartu ini dengan baik.', style: const pw.TextStyle(fontSize: 6, color: PdfColors.grey500)),
+              pw.Text('Password diperoleh dari Operator.', style: const pw.TextStyle(fontSize: 6, color: PdfColors.grey500)),
             ],
           ),
         ],

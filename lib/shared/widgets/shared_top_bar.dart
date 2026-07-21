@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/providers/auth_provider.dart';
@@ -33,7 +34,7 @@ class SharedTopBar extends ConsumerWidget implements PreferredSizeWidget {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -100,7 +101,7 @@ class SharedTopBar extends ConsumerWidget implements PreferredSizeWidget {
                     CircleAvatar(
                       radius: 18,
                       backgroundColor: const Color(0xFFF4F7FE),
-                      backgroundImage: user?.profileUrl != null ? NetworkImage(user!.profileUrl!) : null,
+                      backgroundImage: user?.profileUrl != null ? CachedNetworkImageProvider(user!.profileUrl!) : null,
                       child: user?.profileUrl == null ? const Icon(Icons.person, size: 20, color: Color(0xFF2B3674)) : null,
                     ),
                     Positioned(
@@ -153,7 +154,7 @@ class SharedTopBar extends ConsumerWidget implements PreferredSizeWidget {
   String _getRoleName(String? code) {
     switch (code?.toUpperCase()) {
       case 'SA': return 'Super Admin';
-      case 'KM': return 'Kepala Madrasah';
+      case 'KS': return 'Kepala Sekolah';
       case 'WK': return 'Wakil Kurikulum';
       case 'OP': return 'Operator Data';
       case 'AK': return 'Admin Keuangan';

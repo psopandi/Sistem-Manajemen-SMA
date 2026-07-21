@@ -1,7 +1,7 @@
 # PERBAIKAN_SIM.md
 # Dokumen Perbaikan & Konektivitas User — Sistem Informasi Madrasah
-> Flutter + Supabase | Versi 1.0 | April 2026  
-> **Instruksi untuk AI:** Baca dokumen ini secara berurutan. Setiap bagian berisi `STATUS`, `STRUKTUR`, `MASALAH`, dan `PERBAIKAN` yang harus dikerjakan. Jangan loncat fase. Konfirmasi setiap perbaikan sebelum lanjut ke item berikutnya.
+> Flutter + Cloudflare D1 | Versi 2.0 | Juli 2026  
+> **⚠️ KOREKSI (berdasarkan audit 16 Juli 2026):** Dokumen ini mengandung **7 dari 8 klaim yang tidak akurat** karena menggambarkan struktur target, bukan kondisi aktual kode. Lihat catatan koreksi di setiap bagian.
 
 ---
 
@@ -15,12 +15,30 @@
 | Konektivitas user | 5 pasang user belum terhubung | Semua alur data antar role berjalan |
 | Hosting | Belum di-deploy | Live di Firebase Hosting / Vercel / Netlify |
 
-**Statistik proyek:**
-- 7 user role
-- ~70 file Dart
-- 4 fase perbaikan
-- 5 koneksi antar user yang hilang
+**Statistik proyek (per Juli 2026):**
+- 9 user role (Super Admin, Kepala Madrasah, Wakakur, Operator, Keuangan, Guru Mapel, Guru Wali Kelas, Guru Bimbel, Orang Tua)
+- ~200+ file Dart
+- 4 fase perbaikan (sudah dikerjakan Fase 1-3)
 - 26 item checklist total
+
+---
+
+## ⚠️ DAFTAR KOREKSI (Hasil Audit 16 Juli 2026)
+
+Dokumen ini sebelumnya menyatakan beberapa modul belum memiliki `models/` dan `services/`. **Audit terhadap source code aktual membuktikan sebaliknya:**
+
+| # | Klaim Dokumen | Fakta Aktual | Status |
+|---|---|---|---|
+| 1 | `finance/` belum ada `models/` & `services/` | **SUDAH ADA** di `lib/features/finance/models/finance_models.dart` & `services/finance_service.dart` | ❌ |
+| 2 | `master_data/` belum ada `models/` & `services/` | **SUDAH ADA** di `lib/features/master_data/models/master_models.dart` & `services/master_service.dart` | ❌ |
+| 3 | `teacher/` belum ada `models/` & `services/` | **SUDAH ADA** di `lib/features/teacher/models/teacher_models.dart` & `services/teacher_service.dart` + `bimbel_service.dart` + `wali_kelas_service.dart` | ❌ |
+| 4 | `parent/` belum ada `models/` & `services/` | **SUDAH ADA** di `lib/features/parent/models/parent_models.dart` & `services/parent_service.dart` | ❌ |
+| 5 | `error_handler.dart` perlu dibuat | **SUDAH ADA** di `lib/core/utils/error_handler.dart` | ❌ |
+| 6 | `context_extensions.dart` perlu dibuat | **SUDAH ADA** di `lib/core/utils/context_extensions.dart` | ❌ |
+| 7 | `safe_async_mixin.dart` perlu dibuat | **SUDAH ADA** di `lib/core/mixins/safe_async_mixin.dart` | ❌ |
+| 8 | `academic_config/` adalah reference (punya models/ & services/) | **BENAR** — 5 model files + 4 service files | ✅ |
+
+**Catatan:** Path yang benar adalah `lib/features/{module}/`, bukan `lib/{module}/`. Struktur kode mengikuti `lib/features/{module}/{models,services,presentation}/`.
 
 ---
 
@@ -1503,14 +1521,14 @@ StreamBuilder<List<Announcement>>(
 ## REKOMENDASI PRIORITAS PENGERJAAN
 
 ```
-1. [SEKARANG]   Selesaikan Fase 1 — fondasi kode (services/, models/, error handling)
-2. [SETELAH 1]  Hubungkan Operator → Wakakur dan Operator → Keuangan
-3. [SETELAH 2]  Hubungkan Wakakur → Guru dan Wakakur → Orang Tua
-4. [PARALEL 3]  Aktifkan RLS Supabase di semua tabel
-5. [SETELAH 3]  Hubungkan pengumuman Kepala Sekolah ke semua dashboard
-6. [TERAKHIR]   Build flutter web --release dan deploy ke hosting staging
+1. [SELESAI]    Fase 1 — Keamanan: API key ke env, PBKDF2, JWT, CORS, AES-GCM AI keys ✓
+2. [SELESAI]    Fase 2 — Bug Konektivitas: jadwal guru, tombol monitoring/rapor/kenaikan ✓
+3. [SELESAI]    Fase 3 — Real-time: polling pengumuman, auto-refresh monitoring, badge notifikasi ✓
+4. [BELUM]      Fase 4 — Update dokumentasi ini (sedang dikerjakan)
+5. [BELUM]      Aktifkan RLS di database Cloudflare D1
+6. [BELUM]      Build flutter web --release dan deploy ke hosting staging
 ```
 
 ---
 
-*Dokumen ini dibuat untuk dibaca oleh AI coding assistant. Setiap perbaikan sudah disertai struktur folder, kode contoh, dan urutan pengerjaan yang eksplisit. Kerjakan secara berurutan dan konfirmasi setiap item sebelum lanjut.*
+*Dokumen ini telah diperbarui pada 16 Juli 2026. Sebagian besar klaim sebelumnya sudah tidak akurat. Lihat bagian ⚠️ DAFTAR KOREKSI di atas untuk detail.*

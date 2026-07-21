@@ -4,7 +4,8 @@ import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 // ignore: avoid_web_libraries_in_flutter
-import 'dart:html' as html; 
+import 'dart:html' as html;
+import '../../../core/utils/context_extensions.dart';
 
 class SurahDetailScreen extends StatefulWidget {
   final int surahNumber;
@@ -60,7 +61,7 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Gagal memuat data. Mohon pastikan internet aktif.\n(Error: $e)';
+          _errorMessage = 'Gagal memuat data. Mohon pastikan internet aktif.';
           _isLoading = false;
         });
       }
@@ -107,9 +108,7 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> {
       if (errorMsg.contains('MissingPluginException')) {
         errorMsg = 'KONEKSI PLUGIN GAGAL: Mohon aktifkan "Developer Mode" di Windows Anda lalu Restart aplikasi.';
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMsg), backgroundColor: Colors.red.shade900),
-      );
+      context.showErrorSnackBar(errorMsg);
     }
   }
 
@@ -171,7 +170,7 @@ class _SurahDetailScreenState extends State<SurahDetailScreen> {
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: isPlaying ? Colors.teal.shade200 : Colors.grey.shade100),
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 5))
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 15, offset: const Offset(0, 5))
                         ],
                       ),
                       child: Column(

@@ -1,9 +1,7 @@
 ﻿import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:flutter/foundation.dart';
 import '../services/parent_service.dart';
-import 'package:flutter/foundation.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ParentBimbelScreen extends StatefulWidget {
   final String studentId;
@@ -43,15 +41,15 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
     setState(() => _isLoading = true);
     try {
       final programs = await _service.getStudentBimbelDetail(widget.studentId);
-      setState(() { _programs = programs; });
+      if (mounted) setState(() { _programs = programs; });
 
       if (programs.isNotEmpty) {
         _selectedProgram = programs[0]['program_id']?.toString();
         await _loadProgramDetail(_selectedProgram!);
       }
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -63,7 +61,7 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
         _service.getBimbelMeetings(programId),
         _service.getBimbelQuestions(programId),
       ]);
-      setState(() {
+      if (mounted) setState(() {
         _sessions  = results[0] as List<Map<String, dynamic>>;
         _progress  = results[1] as List<Map<String, dynamic>>;
         _meetings  = results[2] as List<Map<String, dynamic>>;
@@ -97,7 +95,7 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
       backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
         title: const Text('Info Bimbel', style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.teal.shade700,
+        backgroundColor: AppColors.blueGM,
         foregroundColor: Colors.white,
         elevation: 0,
         bottom: TabBar(
@@ -114,7 +112,7 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.teal))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.blueGM))
           : _programs.isEmpty
               ? _notEnrolled()
               : Column(children: [
@@ -167,9 +165,9 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [Colors.teal.shade800, Colors.teal.shade500], begin: Alignment.topLeft, end: Alignment.bottomRight),
+        gradient: LinearGradient(colors: [AppColors.blueKS, AppColors.blueGM], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.teal.withOpacity(0.3), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: AppColors.blueGM.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -178,7 +176,7 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
           Expanded(child: Text(program['program_name'] ?? 'Program Bimbel', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
         ]),
         const SizedBox(height: 4),
-        Text('Guru: ${program['teacher_name'] ?? '-'}', style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
+        Text('Guru: ${program['teacher_name'] ?? '-'}', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12)),
         const SizedBox(height: 20),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           _statItem('Sesi', '${_sessions.length}'),
@@ -193,7 +191,7 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
 
   Widget _statItem(String label, String value) => Column(children: [
     Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
-    Text(label, style: TextStyle(color: Colors.white.withOpacity(0.6), fontSize: 10)),
+    Text(label, style: TextStyle(color: Colors.white.withValues(alpha: 0.6), fontSize: 10)),
   ]);
 
   Widget _divider() => Container(width: 1, height: 30, color: Colors.white24);
@@ -211,7 +209,7 @@ class _ParentBimbelScreenState extends State<ParentBimbelScreen>
           margin: const EdgeInsets.only(bottom: 10),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           child: ListTile(
-            leading: CircleAvatar(backgroundColor: _scoreColor(score).withOpacity(0.1), child: Text(score.toStringAsFixed(0), style: TextStyle(color: _scoreColor(score), fontWeight: FontWeight.bold))),
+            leading: CircleAvatar(backgroundColor: _scoreColor(score).withValues(alpha: 0.1), child: Text(score.toStringAsFixed(0), style: TextStyle(color: _scoreColor(score), fontWeight: FontWeight.bold))),
             title: Text(p['topic'] ?? 'Sesi Bimbel', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
             subtitle: Text(p['session_date']?.toString().split(' ')[0] ?? '', style: const TextStyle(fontSize: 11)),
             trailing: Container(

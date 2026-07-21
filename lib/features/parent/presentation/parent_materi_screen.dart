@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/parent_service.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class ParentMateriScreen extends StatefulWidget {
   final String studentId;
@@ -43,14 +45,14 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
         _service.getChildTugas(widget.studentId),
         _service.getChildSubjects(widget.studentId),
       ]);
-      setState(() {
+      if (mounted) setState(() {
         _materi   = results[0] as List<Map<String, dynamic>>;
         _tugas    = results[1] as List<Map<String, dynamic>>;
         _subjects = results[2] as List<Map<String, dynamic>>;
         _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -67,9 +69,7 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
     if (uri != null && await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     } else {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Tidak bisa membuka link'),
-            backgroundColor: Colors.red, behavior: SnackBarBehavior.floating));
+      if (mounted) context.showErrorSnackBar('Tidak bisa membuka link');
     }
   }
 
@@ -80,7 +80,7 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
       appBar: AppBar(
         title: const Text('Materi & Tugas',
             style: TextStyle(fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.purple.shade700,
+        backgroundColor: AppColors.blueGM,
         foregroundColor: Colors.white,
         elevation: 0,
         bottom: TabBar(
@@ -95,7 +95,7 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.purple))
+          ? const Center(child: CircularProgressIndicator(color: AppColors.blueGM))
           : Column(children: [
               // Filter mapel
               if (_subjects.isNotEmpty) _buildFilter(),
@@ -138,10 +138,10 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.purple.shade700 : Colors.grey.shade100,
+            color: isSelected ? AppColors.blueGM : Colors.grey.shade100,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? Colors.purple.shade700 : Colors.grey.shade300),
+              color: isSelected ? AppColors.blueGM : Colors.grey.shade300),
           ),
           child: Text(label,
               style: TextStyle(
@@ -179,7 +179,7 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: typeInfo['color'].withOpacity(0.1),
+              color: typeInfo['color'].withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8)),
             child: Icon(typeInfo['icon'] as IconData, color: typeInfo['color'] as Color, size: 20),
           ),
@@ -193,7 +193,7 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: typeInfo['color'].withOpacity(0.1),
+              color: typeInfo['color'].withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(6)),
             child: Text(typeInfo['label'] as String,
                 style: TextStyle(fontSize: 10, color: typeInfo['color'] as Color, fontWeight: FontWeight.bold)),
@@ -208,10 +208,10 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(
-                    color: Colors.purple.shade50,
+                    color: AppColors.blueLight.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8)),
                   child: Row(children: [
-                    Icon(Icons.open_in_new, size: 14, color: Colors.purple.shade700),
+                    Icon(Icons.open_in_new, size: 14, color: AppColors.blueGM),
                     const SizedBox(width: 6),
                     Text('Buka Materi',
                         style: TextStyle(color: Colors.purple.shade700,
@@ -224,10 +224,7 @@ class _ParentMateriScreenState extends State<ParentMateriScreen>
             GestureDetector(
               onTap: () {
                 Clipboard.setData(ClipboardData(text: item['url']));
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Link disalin!'),
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: Colors.green));
+                context.showSuccessSnackBar('Link disalin!');
               },
               child: Container(
                 padding: const EdgeInsets.all(8),

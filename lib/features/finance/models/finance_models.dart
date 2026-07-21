@@ -129,7 +129,7 @@ class OperationalExpense {
   factory OperationalExpense.fromJson(Map<String, dynamic> json) =>
       OperationalExpense(
         id: json['id'],
-        description: json['keterangan'] ?? json['description'] ?? '',
+        description: json['name'] ?? json['description'] ?? '',
         amount: ((json['amount'] ?? json['jumlah'] ?? 0) as num).toDouble(),
         date: DateTime.parse(json['tanggal'] ?? json['date'] ?? DateTime.now().toIso8601String()),
         category: json['kategori'] ?? json['category'] ?? 'Umum',
@@ -137,7 +137,7 @@ class OperationalExpense {
 
   Map<String, dynamic> toJson() => {
         'id': id,
-        'keterangan': description,
+        'name': description,
         'amount': amount,
         'tanggal': date.toIso8601String(),
         'kategori': category,

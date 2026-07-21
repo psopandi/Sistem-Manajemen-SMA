@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../services/finance_service.dart';
@@ -6,8 +7,6 @@ import '../models/finance_models.dart';
 import '../../master_data/services/master_service.dart';
 import '../../master_data/models/master_models.dart';
 import '../../../core/utils/receipt_helper.dart';
-import '../../../core/providers/system_provider.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class FinanceStudentSavings extends StatefulWidget {
   const FinanceStudentSavings({super.key});
@@ -155,7 +154,7 @@ class _FinanceStudentSavingsState extends State<FinanceStudentSavings> with Safe
             children: [
               const Text(
                 'Manajemen Tabungan Siswa',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueSA),
               ),
               const Spacer(),
               if (isLoading)
@@ -170,7 +169,7 @@ class _FinanceStudentSavingsState extends State<FinanceStudentSavings> with Safe
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10)],
+              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10)],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,7 +274,7 @@ class _FinanceStudentSavingsState extends State<FinanceStudentSavings> with Safe
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16),
-                boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10)],
+                boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10)],
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +287,7 @@ class _FinanceStudentSavingsState extends State<FinanceStudentSavings> with Safe
                     SizedBox(
                       width: double.infinity,
                       child: DataTable(
-                        headingRowColor: MaterialStateProperty.all(Colors.grey.shade50),
+                        headingRowColor: WidgetStateProperty.all(Colors.grey.shade50),
                         columns: const [
                           DataColumn(label: Text('Tanggal')),
                           DataColumn(label: Text('Jenis')),
@@ -315,7 +314,6 @@ class _FinanceStudentSavingsState extends State<FinanceStudentSavings> with Safe
                                 icon: const Icon(Icons.print_outlined, size: 20, color: Colors.blue),
                                 tooltip: 'Cetak Kwitansi',
                                 onPressed: () {
-                                  final settings = context.mounted ? null : null; // Placeholder for schoolName if needed
                                   ReceiptHelper.printReceipt(
                                     title: s.type == 'setor' ? 'SETORAN TABUNGAN' : 'PENARIKAN TABUNGAN',
                                     studentName: _foundSiswa!.name,
@@ -359,7 +357,7 @@ class _FinanceStudentSavingsState extends State<FinanceStudentSavings> with Safe
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10)],
+          boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10)],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

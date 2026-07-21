@@ -124,7 +124,7 @@ class _WaliKelasRekapScreenState extends ConsumerState<WaliKelasRekapScreen> wit
     if (status == 'A') color = Colors.red;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(6)),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
       child: Text(status, style: TextStyle(color: color, fontWeight: FontWeight.bold)),
     );
   }

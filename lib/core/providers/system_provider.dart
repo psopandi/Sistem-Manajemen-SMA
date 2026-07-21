@@ -11,7 +11,7 @@ final systemSettingsProvider = FutureProvider<SystemSettings>((ref) async {
   return service.fetchSettings();
 });
 
-final dashboardStatsProvider = FutureProvider<DashboardStats>((ref) async {
+final dashboardStatsProvider = FutureProvider.autoDispose<DashboardStats>((ref) async {
   final service = ref.watch(dashboardServiceProvider);
   return service.fetchStats();
 });

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../core/providers/auth_provider.dart';
@@ -46,7 +47,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
         );
 
         if (uploadResult['success'] == true) {
-          setState(() {
+          if (mounted) setState(() {
             _profileUrl = uploadResult['fileUrl'];
           });
           if (mounted) context.showSuccessSnackBar('Foto profil berhasil diunggah!');
@@ -54,7 +55,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
           if (mounted) context.showErrorSnackBar('Gagal mengunggah: ${uploadResult['message']}');
         }
       } catch (e) {
-        if (mounted) context.showErrorSnackBar('Gagal mengunggah: $e');
+        if (mounted) context.showErrorSnackBar('Gagal mengunggah foto. Coba beberapa saat lagi.');
       } finally {
         if (mounted) setState(() => _isLoading = false);
       }
@@ -80,9 +81,9 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
         Navigator.pop(context);
       }
     } catch (e) {
-      context.showErrorSnackBar('Gagal menyimpan perubahan: $e');
+      if (mounted) context.showErrorSnackBar('Gagal menyimpan perubahan. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -106,7 +107,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+              boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,7 +133,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.grey.shade300, width: 2),
                           image: _profileUrl != null 
-                            ? DecorationImage(image: NetworkImage(_profileUrl!), fit: BoxFit.cover)
+                            ? DecorationImage(image: CachedNetworkImageProvider(_profileUrl!), fit: BoxFit.cover)
                             : null,
                         ),
                         child: _profileUrl == null 

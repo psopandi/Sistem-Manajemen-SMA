@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/bimbel_service.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class BimbelAbsensiScreen extends StatefulWidget {
   final bool isRiwayat;
@@ -51,15 +52,15 @@ class _BimbelAbsensiScreenState extends State<BimbelAbsensiScreen> {
             : true; // default hadir
       }
 
-      setState(() {
+      if (mounted) setState(() {
         _participants = participants;
         _progress     = progress;
         _attendance.addAll(att);
         _isLoading    = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
-      _showSnack('Gagal memuat data: $e');
+      if (mounted) setState(() => _isLoading = false);
+      _showSnack('Gagal memuat data. Coba beberapa saat lagi.');
     }
   }
 
@@ -77,18 +78,18 @@ class _BimbelAbsensiScreenState extends State<BimbelAbsensiScreen> {
       }
       _showSnack('Absensi berhasil disimpan!', success: true);
     } catch (e) {
-      _showSnack('Gagal menyimpan: $e');
+      _showSnack('Gagal menyimpan absensi. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
   void _showSnack(String msg, {bool success = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: success ? Colors.green : Colors.red,
-      behavior: SnackBarBehavior.floating,
-    ));
+    if (success) {
+      context.showSuccessSnackBar(msg);
+    } else {
+      context.showErrorSnackBar(msg);
+    }
   }
 
   @override
@@ -308,7 +309,7 @@ class _BimbelAbsensiScreenState extends State<BimbelAbsensiScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(

@@ -28,12 +28,12 @@ class _TeacherExamProctoringScreenState extends State<TeacherExamProctoringScree
         "SELECT * FROM exam_schedules WHERE supervisor_name = ? ORDER BY date_label ASC, session_name ASC",
         params: [widget.teacherName],
       );
-      setState(() {
+      if (mounted) setState(() {
         _schedules = results.cast<Map<String, dynamic>>();
         _isLoading = false;
       });
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

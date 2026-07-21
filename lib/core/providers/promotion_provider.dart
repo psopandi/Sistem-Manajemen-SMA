@@ -5,12 +5,12 @@ import '../../features/academic_config/models/promotion_models.dart';
 
 final promotionServiceProvider = Provider((ref) => PromotionService());
 
-final promotionCriteriaProvider = FutureProvider<List<PromotionCriteria>>((ref) async {
+final promotionCriteriaProvider = FutureProvider.autoDispose<List<PromotionCriteria>>((ref) async {
   final service = ref.watch(promotionServiceProvider);
   return service.fetchCriteria();
 });
 
-final alumniProvider = FutureProvider.family<List<Alumni>, String>((ref, query) async {
+final alumniProvider = FutureProvider.autoDispose.family<List<Alumni>, String>((ref, query) async {
   final service = ref.watch(promotionServiceProvider);
   return service.fetchAlumni(query);
 });

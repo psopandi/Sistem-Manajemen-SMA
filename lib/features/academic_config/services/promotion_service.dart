@@ -1,7 +1,6 @@
 ﻿import '../../../core/network/d1_service.dart';
 import 'package:flutter/foundation.dart';
 import '../models/promotion_models.dart';
-import 'package:flutter/foundation.dart';
 
 class PromotionService {
   final _d1Service = D1Service();
@@ -37,7 +36,6 @@ class PromotionService {
 
   Future<List<Map<String, dynamic>>> fetchPromotionEvaluations(String classId) async {
     try {
-      final criteria = await fetchCriteria();
       final minAttendance = 85.0; // Default jika kriteria tidak ada
       
       final sqlStudents = "SELECT id, name, nis FROM students WHERE class_id = ? AND is_active = 1";

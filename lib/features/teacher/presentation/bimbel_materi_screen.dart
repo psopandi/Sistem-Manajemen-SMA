@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:file_picker/file_picker.dart';
 import '../services/bimbel_service.dart';
 import '../../../core/network/d1_service.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class BimbelMateriScreen extends StatefulWidget {
   final String title;
@@ -86,9 +87,9 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
     setState(() => _isLoading = true);
     try {
       final items = await _service.fetchMateri(widget.programId!, type: _type);
-      setState(() { _items = items; _isLoading = false; });
+      if (mounted) setState(() { _items = items; _isLoading = false; });
     } catch (e) {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -110,9 +111,9 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
       await _loadMateri();
       _showSnack('Berhasil disimpan!', success: true);
     } catch (e) {
-      _showSnack('Gagal menyimpan: $e');
+      _showSnack('Gagal menyimpan materi. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -133,7 +134,7 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
         );
 
         if (uploadResult['success'] == true) {
-          setState(() {
+          if (mounted) setState(() {
             _linkController.text = uploadResult['fileUrl'] ?? '';
             if (_judulController.text.isEmpty) {
               _judulController.text = file.name;
@@ -144,7 +145,7 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
           if (mounted) _showSnack('Gagal mengunggah: ${uploadResult['message']}');
         }
       } catch (e) {
-        if (mounted) _showSnack('Gagal mengunggah: $e');
+        if (mounted) _showSnack('Gagal mengunggah file. Coba beberapa saat lagi.');
       } finally {
         if (mounted) setState(() => _isSaving = false);
       }
@@ -166,11 +167,11 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
   }
 
   void _showSnack(String msg, {bool success = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      backgroundColor: success ? Colors.green : Colors.red,
-      behavior: SnackBarBehavior.floating,
-    ));
+    if (success) {
+      context.showSuccessSnackBar(msg);
+    } else {
+      context.showErrorSnackBar(msg);
+    }
   }
 
   @override
@@ -188,7 +189,7 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
           : Column(children: [
               // Form input
               Container(
-                color: _typeColor.withOpacity(0.05),
+                color: _typeColor.withValues(alpha: 0.05),
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
                   TextField(
@@ -283,7 +284,7 @@ class _BimbelMateriScreenState extends State<BimbelMateriScreen> {
         Container(
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
-            color: _typeColor.withOpacity(0.1),
+            color: _typeColor.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Icon(_typeIcon, color: _typeColor, size: 22),

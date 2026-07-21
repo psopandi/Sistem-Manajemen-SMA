@@ -41,11 +41,11 @@ class BimbelService {
   Future<List<Map<String, dynamic>>> fetchParticipantsByProgram(String programId) async {
     try {
       final sql = """
-        SELECT bpa.id, s.id as student_id, s.nis, s.nama as student_name
+        SELECT bpa.id, s.id as student_id, s.nis, s.name as student_name
         FROM bimbel_participants bpa
         JOIN students s ON bpa.siswa_id = s.id
-        WHERE bpa.program_id = ? AND bpa.status = 'active'
-        ORDER BY s.nama ASC
+        WHERE bpa.program_id = ?
+        ORDER BY s.name ASC
       """;
       final results = await _d1Service.query(sql, params: [programId]);
       return List<Map<String, dynamic>>.from(results);
@@ -65,7 +65,6 @@ class BimbelService {
     String? notes,
   }) async {
     try {
-      // Cek apakah sudah ada
       final existing = await _d1Service.query(
         "SELECT id FROM bimbel_progress WHERE session_id = ? AND student_id = ?",
         params: [sessionId, studentId],
@@ -74,15 +73,15 @@ class BimbelService {
       if (existing.isNotEmpty) {
         await _d1Service.query("""
           UPDATE bimbel_progress
-          SET score = ?, notes = ?
+          SET score = ?, notes = ?, is_present = ?, status = 'draft', submitted_at = NULL, submitted_by = NULL, approved_by = NULL, approved_at = NULL
           WHERE session_id = ? AND student_id = ?
-        """, params: [score, notes ?? '', sessionId, studentId]);
+        """, params: [score, notes ?? '', isPresent ? 1 : 0, sessionId, studentId]);
       } else {
         final id = 'bp_${DateTime.now().millisecondsSinceEpoch}_${studentId.substring(0, 4)}';
         await _d1Service.query("""
-          INSERT INTO bimbel_progress (id, session_id, student_id, score, notes)
-          VALUES (?, ?, ?, ?, ?)
-        """, params: [id, sessionId, studentId, score, notes ?? '']);
+          INSERT INTO bimbel_progress (id, session_id, student_id, is_present, score, notes, status)
+          VALUES (?, ?, ?, ?, ?, ?, 'draft')
+        """, params: [id, sessionId, studentId, isPresent ? 1 : 0, score, notes ?? '']);
       }
     } catch (e) {
       debugPrint("Error saveBimbelProgress: $e");
@@ -93,16 +92,95 @@ class BimbelService {
   Future<List<Map<String, dynamic>>> fetchSessionProgress(String sessionId) async {
     try {
       final sql = """
-        SELECT bp.*, s.nama as student_name, s.nis as student_nis
+        SELECT bp.*, s.name as student_name, s.nis as student_nis
         FROM bimbel_progress bp
         JOIN students s ON bp.student_id = s.id
         WHERE bp.session_id = ?
-        ORDER BY s.nama ASC
+        ORDER BY s.name ASC
       """;
       final results = await _d1Service.query(sql, params: [sessionId]);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) {
       debugPrint("Error fetchSessionProgress: $e");
+      return [];
+    }
+  }
+
+  // ── APPROVAL (6.1) ─────────────────────────────────────────
+
+  Future<void> submitForApproval(String sessionId, String teacherId) async {
+    try {
+      await _d1Service.query("""
+        UPDATE bimbel_progress
+        SET status = 'pending', submitted_at = datetime('now'), submitted_by = ?
+        WHERE session_id = ? AND status = 'draft'
+      """, params: [teacherId, sessionId]);
+    } catch (e) {
+      debugPrint("Error submitForApproval: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> approveProgress(String progressId, String teacherId) async {
+    try {
+      await _d1Service.query("""
+        UPDATE bimbel_progress
+        SET status = 'approved', approved_by = ?, approved_at = datetime('now')
+        WHERE id = ?
+      """, params: [teacherId, progressId]);
+    } catch (e) {
+      debugPrint("Error approveProgress: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> rejectProgress(String progressId, {String? reason}) async {
+    try {
+      await _d1Service.query("""
+        UPDATE bimbel_progress
+        SET status = 'rejected', notes = CASE WHEN ? IS NOT NULL THEN ? ELSE notes END
+        WHERE id = ?
+      """, params: [reason, reason, progressId]);
+    } catch (e) {
+      debugPrint("Error rejectProgress: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> approveAllSession(String sessionId, String teacherId) async {
+    try {
+      await _d1Service.query("""
+        UPDATE bimbel_progress
+        SET status = 'approved', approved_by = ?, approved_at = datetime('now')
+        WHERE session_id = ? AND status = 'pending'
+      """, params: [teacherId, sessionId]);
+    } catch (e) {
+      debugPrint("Error approveAllSession: $e");
+      rethrow;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> fetchPendingApprovals({String? teacherId}) async {
+    try {
+      String sql = """
+        SELECT bp.*, s.name as student_name, s.nis, 
+               bs.session_date, bs.topic, bpr.nama as program_name
+        FROM bimbel_progress bp
+        JOIN bimbel_sessions bs ON bp.session_id = bs.id
+        JOIN bimbel_programs bpr ON bs.program_id = bpr.id
+        JOIN students s ON bp.student_id = s.id
+        WHERE bp.status = 'pending'
+      """;
+      final params = <dynamic>[];
+      if (teacherId != null) {
+        sql += " AND bpr.teacher_id = ?";
+        params.add(teacherId);
+      }
+      sql += " ORDER BY bs.session_date DESC";
+      final results = await _d1Service.query(sql, params: params);
+      return List<Map<String, dynamic>>.from(results);
+    } catch (e) {
+      debugPrint("Error fetchPendingApprovals: $e");
       return [];
     }
   }
@@ -180,15 +258,15 @@ class BimbelService {
     try {
       const sql = """
         SELECT 
-          bp.id, bp.nama, t.nama as teacher_name,
+          bp.id, bp.name, t.name as teacher_name,
           (SELECT COUNT(*) FROM bimbel_participants bpa WHERE bpa.program_id = bp.id AND bpa.status = 'active') as student_count,
           (SELECT COUNT(*) FROM bimbel_sessions bs WHERE bs.program_id = bp.id) as session_count,
           (SELECT AVG(score) FROM bimbel_progress bpr 
            JOIN bimbel_sessions bs ON bpr.session_id = bs.id 
            WHERE bs.program_id = bp.id) as avg_score
         FROM bimbel_programs bp
-        JOIN teachers t ON bp.guru_id = t.id
-        ORDER BY bp.nama
+        JOIN teachers t ON bp.teacher_id = t.id
+        ORDER BY bp.name
       """;
       final results = await _d1Service.query(sql);
       return List<Map<String, dynamic>>.from(results);
@@ -230,7 +308,6 @@ class BimbelService {
     required String videoUrl,
   }) async {
     try {
-      await _ensureBimbelTables();
       final id = 'meet_${DateTime.now().millisecondsSinceEpoch}';
       await _d1Service.query("""
         INSERT INTO bimbel_meetings (id, program_id, meeting_number, title, drive_url, zoom_url, video_url, created_at)
@@ -244,7 +321,6 @@ class BimbelService {
 
   Future<List<Map<String, dynamic>>> fetchMeetings(String programId) async {
     try {
-      await _ensureBimbelTables();
       final sql = "SELECT * FROM bimbel_meetings WHERE program_id = ? ORDER BY CAST(meeting_number AS INTEGER) ASC";
       final results = await _d1Service.query(sql, params: [programId]);
       return List<Map<String, dynamic>>.from(results);
@@ -267,7 +343,6 @@ class BimbelService {
     int timeLimit = 60,
   }) async {
     try {
-      await _ensureBimbelTables();
       final id = 'q_${DateTime.now().millisecondsSinceEpoch}';
       await _d1Service.query("""
         INSERT INTO bimbel_questions (id, program_id, type, question_text, options_format, options_json, correct_answer, audio_url, time_limit_seconds, created_at)
@@ -281,7 +356,6 @@ class BimbelService {
 
   Future<List<Map<String, dynamic>>> fetchQuestions(String programId) async {
     try {
-      await _ensureBimbelTables();
       final sql = "SELECT * FROM bimbel_questions WHERE program_id = ? ORDER BY created_at ASC";
       final results = await _d1Service.query(sql, params: [programId]);
       return List<Map<String, dynamic>>.from(results);
@@ -291,34 +365,5 @@ class BimbelService {
     }
   }
 
-  Future<void> _ensureBimbelTables() async {
-    try {
-      await _d1Service.query("""
-        CREATE TABLE IF NOT EXISTS bimbel_meetings (
-          id TEXT PRIMARY KEY,
-          program_id TEXT,
-          meeting_number TEXT,
-          title TEXT,
-          drive_url TEXT,
-          zoom_url TEXT,
-          video_url TEXT,
-          created_at DATETIME
-        )
-      """);
-      await _d1Service.query("""
-        CREATE TABLE IF NOT EXISTS bimbel_questions (
-          id TEXT PRIMARY KEY,
-          program_id TEXT,
-          type TEXT,
-          question_text TEXT,
-          options_format TEXT,
-          options_json TEXT,
-          correct_answer TEXT,
-          audio_url TEXT,
-          time_limit_seconds INTEGER,
-          created_at DATETIME
-        )
-      """);
-    } catch (_) {}
-  }
+  // Tabel bimbel_meetings dan bimbel_questions sudah dibuat di schema SQL
 }

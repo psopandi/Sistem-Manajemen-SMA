@@ -24,19 +24,16 @@ class TeachingSchedule {
   });
 
   factory TeachingSchedule.fromJson(Map<String, dynamic> json) {
-    // Handle data dari join table jam_pelajaran
-    final jamData = json['jam_pelajaran'];
-    
     return TeachingSchedule(
       id: json['id']?.toString() ?? '',
-      teacherId: json['guru_id']?.toString() ?? '',
-      subjectId: json['mapel_id']?.toString() ?? '',
-      classId: json['kelas_id']?.toString() ?? '',
-      day: jamData != null ? (jamData['hari'] ?? '') : (json['day'] ?? ''),
-      startTime: jamData != null ? (jamData['waktu_mulai'] ?? '') : (json['start_time'] ?? ''),
-      endTime: jamData != null ? (jamData['waktu_selesai'] ?? '') : (json['end_time'] ?? ''),
-      className: json['kelas']?['nama'],
-      subjectName: json['mapel']?['nama'],
+      teacherId: json['teacher_id']?.toString() ?? '',
+      subjectId: json['subject_id']?.toString() ?? '',
+      classId: json['class_id']?.toString() ?? '',
+      day: json['day'] ?? '',
+      startTime: json['start_time'] ?? '',
+      endTime: json['end_time'] ?? '',
+      className: json['class_name'],
+      subjectName: json['subject_name'],
     );
   }
 }

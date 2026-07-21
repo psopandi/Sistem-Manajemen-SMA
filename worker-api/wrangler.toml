@@ -1,16 +1,30 @@
-name = "sistem-informasi-ma-api"
+name = "sistem-informasi-sma-api"
 main = "src/index.js"
 compatibility_date = "2024-01-01"
 compatibility_flags = ["nodejs_compat"]
 
+# ═══════════════════════════════════════════════════════════════
+#   PRODUCTION CONFIG
+# ═══════════════════════════════════════════════════════════════
+
+# Gunakan `npx wrangler secret put <NAMA>` di terminal untuk set:
+#   npx wrangler secret put API_KEY
+#   npx wrangler secret put JWT_SECRET
+#   npx wrangler secret put ENCRYPTION_KEY
+#
+# Generate key: openssl rand -hex 32
+# Set JWT_SECRET minimal 32 karakter acak.
+# Set ENCRYPTION_KEY minimal 32 karakter (256-bit) untuk AES-GCM.
+
 [vars]
-API_KEY = "MADRASAH_KEY_2024"
+ALLOWED_ORIGIN = "https://sma.sch.id"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "sistem-informasi-ma-db"
-database_id = "050d4994-ae64-4912-84d4-299988547451"
+database_name = "sistem-informasi-sma-db"
+# Isi dengan database_id production dari dashboard Cloudflare:
+# database_id = "050d4994-ae64-4912-84d4-299988547451"
 
 [[r2_buckets]]
 binding = 'STORAGE'
-bucket_name = 'si-madrasah-storage'
+bucket_name = 'sisma-storage'

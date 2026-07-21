@@ -41,7 +41,7 @@ class _BackupMaintenanceScreenState extends ConsumerState<BackupMaintenanceScree
         context.showSuccessSnackBar(value ? 'Mode Maintenance Aktif' : 'Mode Maintenance Dimatikan');
       }
     } catch (e) {
-      if (mounted) context.showErrorSnackBar('Gagal mengubah mode: $e');
+      if (mounted) context.showErrorSnackBar('Gagal mengubah mode maintenance. Coba beberapa saat lagi.');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -144,7 +144,7 @@ class _BackupMaintenanceScreenState extends ConsumerState<BackupMaintenanceScree
                   ),
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (e, _) => Center(child: Text('Error loading settings: $e')),
+                error: (e, _) => const Center(child: Text('Gagal memuat pengaturan.')),
               ),
             ),
           ],
@@ -164,12 +164,12 @@ class _BackupMaintenanceScreenState extends ConsumerState<BackupMaintenanceScree
             await ref.read(systemServiceProvider).downloadBackup();
             if (mounted) context.showSuccessSnackBar('Backup berhasil dimulai!');
           } catch (e) {
-            if (mounted) context.showErrorSnackBar('Gagal backup: $e');
+            if (mounted) context.showErrorSnackBar('Gagal backup database. Coba beberapa saat lagi.');
           } finally {
             if (mounted) setState(() => _isLoading = false);
           }
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$title (Segera Hadir)')));
+          context.showSuccessSnackBar('$title (Segera Hadir)');
         }
       },
       borderRadius: BorderRadius.circular(12),

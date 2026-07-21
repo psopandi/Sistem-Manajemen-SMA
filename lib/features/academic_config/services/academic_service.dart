@@ -1,7 +1,6 @@
 ﻿import '../../../core/network/d1_service.dart';
 import 'package:flutter/foundation.dart';
 import '../models/academic_models.dart';
-import 'package:flutter/foundation.dart';
 
 class AcademicService {
   final _d1Service = D1Service();
@@ -11,10 +10,10 @@ class AcademicService {
     try {
       // D1 (SQLite): flat JOIN query, bukan nested object
       const sql = """
-        SELECT s.*, ay.tahun as tahun_ajaran_nama
+        SELECT s.*, ay.year_name as tahun_ajaran_nama
         FROM semesters s
         LEFT JOIN academic_years ay ON s.tahun_ajaran_id = ay.id
-        ORDER BY ay.tahun DESC, s.nama ASC
+        ORDER BY ay.year_name DESC, s.name ASC
       """;
       final results = await _d1Service.query(sql);
       return results.map((json) => Semester.fromJson(json as Map<String, dynamic>)).toList();
@@ -28,10 +27,10 @@ class AcademicService {
   Future<List<Semester>> _getFallbackFromAcademicYears() async {
     try {
       const sql = """
-        SELECT id, tahun as nama, is_active, 75 as kkm_default, 0 as is_validated,
-               NULL as validated_by, tahun as tahun_ajaran_nama
+        SELECT id, year_name as nama, is_active, 75 as kkm_default, 0 as is_validated,
+               NULL as validated_by, year_name as tahun_ajaran_nama
         FROM academic_years
-        ORDER BY tahun DESC
+        ORDER BY year_name DESC
       """;
       final results = await _d1Service.query(sql);
       return results.map((json) => Semester.fromFlatJson(json as Map<String, dynamic>)).toList();
@@ -104,7 +103,7 @@ class AcademicService {
   // ── DROPDOWN HELPERS ──────────────────────────────────
   Future<List<Map<String, dynamic>>> fetchStudentsForDropdown() async {
     try {
-      const sql = "SELECT id, nis, nama, kelas_id FROM students WHERE is_active = 1 ORDER BY nama";
+      const sql = "SELECT id, nis, name, class_id FROM students WHERE is_active = 1 ORDER BY name";
       final results = await _d1Service.query(sql);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) {
@@ -115,7 +114,7 @@ class AcademicService {
 
   Future<List<Map<String, dynamic>>> fetchTeachersForDropdown() async {
     try {
-      const sql = "SELECT id, nip, nama FROM teachers ORDER BY nama";
+      const sql = "SELECT id, nip, name FROM teachers ORDER BY name";
       final results = await _d1Service.query(sql);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) {
@@ -126,7 +125,7 @@ class AcademicService {
 
   Future<List<Map<String, dynamic>>> fetchClassesForDropdown() async {
     try {
-      const sql = "SELECT id, nama FROM classes ORDER BY nama";
+      const sql = "SELECT id, name FROM classes ORDER BY name";
       final results = await _d1Service.query(sql);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) {

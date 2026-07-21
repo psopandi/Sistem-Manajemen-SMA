@@ -31,7 +31,7 @@ class TeachingSchedulePdfHelper {
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('JADWAL PELAJARAN MADRASAH', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 18)),
+                      pw.Text('JADWAL PELAJARAN SMA', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 18)),
                       pw.Text('Level: Kelas $level | Hari: $day', style: const pw.TextStyle(fontSize: 12)),
                       pw.Text('Semester: $semesterName', style: const pw.TextStyle(fontSize: 12)),
                     ],
@@ -39,7 +39,7 @@ class TeachingSchedulePdfHelper {
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.end,
                     children: [
-                      pw.Text('SISTEM INFORMASI MADRASAH', style: pw.TextStyle(color: PdfColors.grey700, fontSize: 10)),
+                      pw.Text('SISTEM INFORMASI SMA', style: pw.TextStyle(color: PdfColors.grey700, fontSize: 10)),
                       pw.Text(DateTime.now().toString().split('.')[0], style: const pw.TextStyle(fontSize: 8)),
                     ],
                   ),
@@ -92,11 +92,11 @@ class TeachingSchedulePdfHelper {
                         // Class Columns
                         ...classes.map((kelas) {
                           if (slot.isBreak) {
-                            return pw.Container(
-                              padding: const pw.EdgeInsets.all(6),
-                              color: PdfColors.orange50,
-                              child: pw.Center(child: pw.Text(slot.label ?? '-', style: const pw.TextStyle(fontSize: 8, color: PdfColors.orange800))),
-                            );
+                              return pw.Container(
+                                padding: const pw.EdgeInsets.all(6),
+                                color: PdfColors.orange50,
+                                child: pw.Center(child: pw.Text(slot.label ?? '-', style: pw.TextStyle(fontSize: 8, color: PdfColors.orange800))),
+                              );
                           }
 
                           final key = '${slot.id}_${kelas.id}';
@@ -109,10 +109,10 @@ class TeachingSchedulePdfHelper {
                                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                                     children: [
                                       pw.Text(assigned.subjectName ?? '-', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 8)),
-                                      pw.Text(assigned.teacherName ?? '-', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
+                                      pw.Text(assigned.teacherName ?? '-', style: pw.TextStyle(fontSize: 7, color: PdfColors.grey700)),
                                     ],
                                   )
-                                : pw.Center(child: pw.Text('-', style: const pw.TextStyle(color: PdfColors.grey300))),
+                                : pw.Center(child: pw.Text('-', style: pw.TextStyle(color: PdfColors.grey300))),
                           );
                         }),
                       ],
@@ -129,8 +129,8 @@ class TeachingSchedulePdfHelper {
                   pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('* Jadwal sewaktu-waktu dapat berubah', style: const pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic)),
-                      pw.Text('* Harap hadir tepat waktu', style: const pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic)),
+                      pw.Text('* Jadwal sewaktu-waktu dapat berubah', style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic)),
+                      pw.Text('* Harap hadir tepat waktu', style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic)),
                     ],
                   ),
                   pw.Column(

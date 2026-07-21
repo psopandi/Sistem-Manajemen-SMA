@@ -1,10 +1,18 @@
-﻿import '../../../core/network/d1_service.dart';
+﻿import 'dart:convert';
+import 'dart:math';
+import 'package:crypto/crypto.dart';
+import '../../../core/network/d1_service.dart';
 import 'package:flutter/foundation.dart';
 import '../models/master_models.dart';
-import 'package:flutter/foundation.dart';
 
 class MasterService {
   final _d1Service = D1Service();
+  final _random = Random();
+
+  String _generateRandomPassword() {
+    final chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#\$%&*';
+    return List.generate(12, (_) => chars[_random.nextInt(chars.length)]).join();
+  }
 
   // ══════════════════════════════════════════════════════
   // STEP 8 — TABEL SISWA (STUDENTS)
@@ -13,9 +21,9 @@ class MasterService {
   Future<List<Student>> fetchAllStudents() async {
     try {
       const sql = """
-        SELECT s.id, s.nis, s.nama, s.kelas_id, s.status, s.is_active
+        SELECT s.id, s.nis, s.name, s.class_id, s.status, s.is_active
         FROM students s
-        ORDER BY s.nama
+        ORDER BY s.name
       """;
       final results = await _d1Service.query(sql);
       return results.map((e) => Student.fromJson(e)).toList();
@@ -30,34 +38,42 @@ class MasterService {
       final id = student.id.isEmpty
           ? 'stu_${DateTime.now().millisecondsSinceEpoch}'
           : student.id;
-      
+
       // 1. Simpan ke tabel students
       const sqlStudent = """
-        INSERT INTO students (id, nis, nama, kelas_id, status, is_active, nama_wali, no_hp)
-        VALUES (?, ?, ?, ?, 'active', 1, ?, ?)
+        INSERT INTO students (id, nis, name, class_id, is_active, status)
+        VALUES (?, ?, ?, ?, 1, 'active')
       """;
       await _d1Service.query(sqlStudent, params: [
-        id, 
-        student.nis, 
-        student.name, 
+        id,
+        student.nis,
+        student.name,
         student.classId,
-        student.parentName,
-        student.phone
       ]);
 
       // 2. Buat otomatis akun Orang Tua
-      // Username menggunakan NISN siswa
+      final parentUserId = 'usr_${DateTime.now().millisecondsSinceEpoch + 1}';
+      final parentEmail = '${student.nis}_parent@sma.sch.id';
+
       const sqlUser = """
-        INSERT INTO users (id, username, password, role, ref_id, is_active)
-        VALUES (?, ?, ?, 'parent', ?, 1)
+        INSERT INTO users (id, username, full_name, email, password_hash, is_active)
+        VALUES (?, ?, ?, ?, ?, 1)
       """;
-      
       await _d1Service.query(sqlUser, params: [
-        'usr_${DateTime.now().millisecondsSinceEpoch + 1}',
+        parentUserId,
         student.nis,
-        'madrasah123', // Password default
-        id // Hubungkan ke ID siswa (sebagai wali dari siswa ini)
+        student.parentName ?? 'Wali ${student.name}',
+        parentEmail,
+        _sha256(_generateRandomPassword()),
       ]);
+
+      // 3. Beri role OT (Orang Tua)
+      const sqlRole = "INSERT INTO user_roles (user_id, role_id, is_primary) VALUES (?, 'r8', 1)";
+      await _d1Service.query(sqlRole, params: [parentUserId]);
+
+      // 4. Tautkan Orang Tua ke Siswa
+      const sqlLink = "INSERT INTO parent_students (parent_user_id, student_id, relationship) VALUES (?, ?, 'Orang Tua')";
+      await _d1Service.query(sqlLink, params: [parentUserId, id]);
 
     } catch (e) {
       debugPrint("Error addStudent: $e");
@@ -69,15 +85,13 @@ class MasterService {
     try {
       const sql = """
         UPDATE students 
-        SET nis = ?, nama = ?, kelas_id = ?, nama_wali = ?, no_hp = ? 
+        SET nis = ?, name = ?, class_id = ?
         WHERE id = ?
       """;
       await _d1Service.query(sql, params: [
-        student.nis, 
-        student.name, 
-        student.classId, 
-        student.parentName,
-        student.phone,
+        student.nis,
+        student.name,
+        student.classId,
         student.id
       ]);
     } catch (e) {
@@ -98,9 +112,9 @@ class MasterService {
   Future<List<Student>> searchStudents(String query) async {
     try {
       const sql = """
-        SELECT s.id, s.nis, s.nama, s.kelas_id, s.status, s.is_active
+        SELECT s.id, s.nis, s.name, s.class_id, s.status, s.is_active
         FROM students s
-        WHERE s.nama LIKE ? OR s.nis LIKE ?
+        WHERE s.name LIKE ? OR s.nis LIKE ?
         LIMIT 20
       """;
       final results = await _d1Service.query(sql, params: ["%$query%", "%$query%"]);
@@ -116,7 +130,12 @@ class MasterService {
 
   Future<List<Teacher>> fetchAllTeachers() async {
     try {
-      const sql = "SELECT id, nip, nama, is_wali_kelas, is_active FROM teachers ORDER BY nama";
+      const sql = """
+        SELECT t.id, t.nip, t.name, u.email, t.is_wali_kelas, t.is_active
+        FROM teachers t
+        LEFT JOIN users u ON t.user_id = u.id
+        ORDER BY t.name
+      """;
       final results = await _d1Service.query(sql);
       return results.map((e) => Teacher.fromJson(e)).toList();
     } catch (e) {
@@ -130,32 +149,42 @@ class MasterService {
       final id = teacher.id.isEmpty
           ? 'tch_${DateTime.now().millisecondsSinceEpoch}'
           : teacher.id;
-      
+
       // 1. Simpan data guru ke tabel teachers
       const sqlTeacher = """
-        INSERT INTO teachers (id, nip, nama, is_wali_kelas, is_active)
+        INSERT INTO teachers (id, nip, name, is_wali_kelas, is_active)
         VALUES (?, ?, ?, ?, 1)
       """;
       await _d1Service.query(sqlTeacher, params: [id, teacher.nip, teacher.name, teacher.isWaliKelas ? 1 : 0]);
 
       // 2. Buat otomatis akun user login
-      // Username menggunakan NIP jika ada, jika tidak gunakan nama tanpa spasi
-      final username = (teacher.nip != null && teacher.nip!.isNotEmpty) 
-          ? teacher.nip 
+      final username = (teacher.nip != null && teacher.nip!.isNotEmpty)
+          ? teacher.nip
           : teacher.name.replaceAll(' ', '').toLowerCase();
-      
+      final userId = 'usr_${DateTime.now().millisecondsSinceEpoch}';
+      final email = '$username@sma.sch.id';
+
       const sqlUser = """
-        INSERT INTO users (id, username, password, role, ref_id, is_active)
-        VALUES (?, ?, ?, 'teacher', ?, 1)
+        INSERT INTO users (id, username, full_name, nis_nip, email, password_hash, is_active)
+        VALUES (?, ?, ?, ?, ?, ?, 1)
       """;
-      
       await _d1Service.query(sqlUser, params: [
-        'usr_${DateTime.now().millisecondsSinceEpoch}',
+        userId,
         username,
-        'madrasah123', // Password default
-        id // Menghubungkan user ke ID guru
+        teacher.name,
+        teacher.nip,
+        email,
+        _sha256(_generateRandomPassword()),
       ]);
-      
+
+      // 3. Beri role sesuai jabatan (GM = Guru Mapel, WK = Wali Kelas)
+      final roleCode = teacher.isWaliKelas ? 'r7' : 'r6';
+      const sqlRole = "INSERT INTO user_roles (user_id, role_id, is_primary) VALUES (?, ?, 1)";
+      await _d1Service.query(sqlRole, params: [userId, roleCode]);
+
+      // 4. Tautkan user_id ke teachers
+      await _d1Service.query("UPDATE teachers SET user_id = ? WHERE id = ?", params: [userId, id]);
+
     } catch (e) {
       debugPrint("Error addTeacher with Account Creation: $e");
       rethrow;
@@ -165,7 +194,7 @@ class MasterService {
   Future<void> updateTeacher(Teacher teacher) async {
     try {
       const sql = """
-        UPDATE teachers SET nip = ?, nama = ?, is_wali_kelas = ? WHERE id = ?
+        UPDATE teachers SET nip = ?, name = ?, is_wali_kelas = ? WHERE id = ?
       """;
       await _d1Service.query(sql, params: [teacher.nip, teacher.name, teacher.isWaliKelas ? 1 : 0, teacher.id]);
     } catch (e) {
@@ -193,14 +222,14 @@ class MasterService {
       const sql = """
         SELECT 
           c.id, 
-          c.nama, 
-          c.wali_kelas_id,
-          t.nama as wali_kelas_nama,
-          (SELECT COUNT(*) FROM students s WHERE s.kelas_id = c.id AND s.is_active = 1) as jumlah_siswa,
+          c.name, 
+          c.teacher_id as wali_kelas_id,
+          t.name as wali_kelas_nama,
+          (SELECT COUNT(*) FROM students s WHERE s.class_id = c.id AND s.is_active = 1) as jumlah_siswa,
           c.kapasitas
         FROM classes c
-        LEFT JOIN teachers t ON c.wali_kelas_id = t.id
-        ORDER BY c.nama
+        LEFT JOIN teachers t ON c.teacher_id = t.id
+        ORDER BY c.name
       """;
       final results = await _d1Service.query(sql);
       return results.map((e) => ClassRoom.fromJson(e)).toList();
@@ -215,7 +244,7 @@ class MasterService {
       final id = kelas.id.isEmpty
           ? 'cls_${DateTime.now().millisecondsSinceEpoch}'
           : kelas.id;
-      const sql = "INSERT INTO classes (id, nama, wali_kelas_id) VALUES (?, ?, ?)";
+      const sql = "INSERT INTO classes (id, name, teacher_id) VALUES (?, ?, ?)";
       await _d1Service.query(sql, params: [id, kelas.name, kelas.waliKelasId]);
     } catch (e) {
       debugPrint("Error addClass: $e");
@@ -225,7 +254,7 @@ class MasterService {
 
   Future<void> updateClass(ClassRoom kelas) async {
     try {
-      const sql = "UPDATE classes SET nama = ?, wali_kelas_id = ? WHERE id = ?";
+      const sql = "UPDATE classes SET name = ?, teacher_id = ? WHERE id = ?";
       await _d1Service.query(sql, params: [kelas.name, kelas.waliKelasId, kelas.id]);
     } catch (e) {
       debugPrint("Error updateClass: $e");
@@ -248,7 +277,7 @@ class MasterService {
 
   Future<List<Subject>> fetchAllSubjects() async {
     try {
-      const sql = "SELECT id, kode, nama, kkm FROM subjects ORDER BY nama";
+      const sql = "SELECT id, code, name, min_score FROM subjects ORDER BY name";
       final results = await _d1Service.query(sql);
       return results.map((e) => Subject.fromJson(e)).toList();
     } catch (e) {
@@ -262,7 +291,7 @@ class MasterService {
       final id = subject.id.isEmpty
           ? 'subj_${DateTime.now().millisecondsSinceEpoch}'
           : subject.id;
-      const sql = "INSERT INTO subjects (id, kode, nama, kkm) VALUES (?, ?, ?, ?)";
+      const sql = "INSERT INTO subjects (id, code, name, min_score) VALUES (?, ?, ?, ?)";
       await _d1Service.query(sql, params: [id, subject.code, subject.name, subject.kkm]);
     } catch (e) {
       debugPrint("Error addSubject: $e");
@@ -272,7 +301,7 @@ class MasterService {
 
   Future<void> updateSubject(Subject subject) async {
     try {
-      const sql = "UPDATE subjects SET kode = ?, nama = ?, kkm = ? WHERE id = ?";
+      const sql = "UPDATE subjects SET code = ?, name = ?, min_score = ? WHERE id = ?";
       await _d1Service.query(sql, params: [subject.code, subject.name, subject.kkm, subject.id]);
     } catch (e) {
       debugPrint("Error updateSubject: $e");
@@ -295,7 +324,7 @@ class MasterService {
 
   Future<List<Major>> fetchAllMajors() async {
     try {
-      const sql = "SELECT id, kode, nama FROM departments ORDER BY nama";
+      const sql = "SELECT id, code, name FROM departments ORDER BY name";
       final results = await _d1Service.query(sql);
       return results.map((e) => Major.fromJson(e)).toList();
     } catch (e) {
@@ -307,7 +336,7 @@ class MasterService {
   Future<void> addMajor(Major major) async {
     try {
       final id = major.id.isEmpty ? 'mjr_${DateTime.now().millisecondsSinceEpoch}' : major.id;
-      const sql = "INSERT INTO departments (id, kode, nama) VALUES (?, ?, ?)";
+      const sql = "INSERT INTO departments (id, code, name) VALUES (?, ?, ?)";
       await _d1Service.query(sql, params: [id, major.code, major.name]);
     } catch (e) {
       debugPrint("Error addMajor: $e");
@@ -317,7 +346,7 @@ class MasterService {
 
   Future<void> updateMajor(Major major) async {
     try {
-      const sql = "UPDATE departments SET kode = ?, nama = ? WHERE id = ?";
+      const sql = "UPDATE departments SET code = ?, name = ? WHERE id = ?";
       await _d1Service.query(sql, params: [major.code, major.name, major.id]);
     } catch (e) {
       debugPrint("Error updateMajor: $e");
@@ -340,7 +369,7 @@ class MasterService {
 
   Future<List<AcademicYear>> fetchAllAcademicYears() async {
     try {
-      const sql = "SELECT id, tahun, is_active FROM academic_years ORDER BY tahun DESC";
+      const sql = "SELECT id, year_name, is_active FROM academic_years ORDER BY year_name DESC";
       final results = await _d1Service.query(sql);
       return results.map((e) => AcademicYear.fromJson(e)).toList();
     } catch (e) {
@@ -352,7 +381,7 @@ class MasterService {
   Future<void> addAcademicYear(AcademicYear year) async {
     try {
       final id = year.id.isEmpty ? 'ay_${DateTime.now().millisecondsSinceEpoch}' : year.id;
-      const sql = "INSERT INTO academic_years (id, tahun, is_active) VALUES (?, ?, ?)";
+      const sql = "INSERT INTO academic_years (id, year_name, is_active) VALUES (?, ?, ?)";
       await _d1Service.query(sql, params: [id, year.year, year.isActive ? 1 : 0]);
     } catch (e) {
       debugPrint("Error addAcademicYear: $e");
@@ -362,7 +391,7 @@ class MasterService {
 
   Future<void> updateAcademicYear(AcademicYear year) async {
     try {
-      const sql = "UPDATE academic_years SET tahun = ?, is_active = ? WHERE id = ?";
+      const sql = "UPDATE academic_years SET year_name = ?, is_active = ? WHERE id = ?";
       await _d1Service.query(sql, params: [year.year, year.isActive ? 1 : 0, year.id]);
     } catch (e) {
       debugPrint("Error updateAcademicYear: $e");
@@ -393,7 +422,7 @@ class MasterService {
 
   Future<AcademicYear?> fetchActiveAcademicYear() async {
     try {
-      const sql = "SELECT id, tahun, is_active FROM academic_years WHERE is_active = 1 LIMIT 1";
+      const sql = "SELECT id, year_name, is_active FROM academic_years WHERE is_active = 1 LIMIT 1";
       final results = await _d1Service.query(sql);
       return results.isNotEmpty ? AcademicYear.fromJson(results.first) : null;
     } catch (e) {
@@ -407,9 +436,19 @@ class MasterService {
 
   Future<List<Extracurricular>> fetchAllEkskul() async {
     try {
-      const sql = "SELECT id, nama, pembina FROM ekskul ORDER BY nama";
+      const sql = """
+        SELECT e.id, e.nama, e.pembina, t.name as pembina_nama
+        FROM ekskul e
+        LEFT JOIN teachers t ON e.pembina = t.id
+        ORDER BY e.nama
+      """;
       final results = await _d1Service.query(sql);
-      return results.map((e) => Extracurricular.fromJson(e)).toList();
+      return results.map((e) {
+        final map = Map<String, dynamic>.from(e as Map);
+        // Tampilkan nama guru, fallback ke ID jika join gagal
+        map['pembina'] = map['pembina_nama'] ?? map['pembina'];
+        return Extracurricular.fromJson(map);
+      }).toList();
     } catch (e) {
       debugPrint("Error fetchAllEkskul: $e");
       return [];
@@ -450,11 +489,11 @@ class MasterService {
     try {
       const sql = """
         SELECT ep.id, ep.ekskul_id, ep.siswa_id,
-               s.nama as siswa_nama, s.nis as siswa_nis
+               s.name as siswa_nama, s.nis as siswa_nis
         FROM ekskul_participants ep
         JOIN students s ON ep.siswa_id = s.id
         WHERE ep.ekskul_id = ?
-        ORDER BY s.nama
+        ORDER BY s.name
       """;
       final results = await _d1Service.query(sql, params: [ekskulId]);
       return results.map((e) => EkskulParticipant.fromJson({
@@ -556,15 +595,19 @@ class MasterService {
     }
   }
 
+  String _sha256(String input) {
+    return sha256.convert(utf8.encode(input)).toString();
+  }
+
   Future<List<BimbelParticipant>> fetchBimbelParticipants(String bimbelId) async {
     try {
       const sql = """
         SELECT bp.id, bp.program_id, bp.siswa_id,
-               s.nama as siswa_nama, s.nis as siswa_nis
+               s.name as siswa_nama, s.nis as siswa_nis
         FROM bimbel_participants bp
         JOIN students s ON bp.siswa_id = s.id
         WHERE bp.program_id = ?
-        ORDER BY s.nama
+        ORDER BY s.name
       """;
       final results = await _d1Service.query(sql, params: [bimbelId]);
       return results.map((e) => BimbelParticipant.fromJson({

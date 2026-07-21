@@ -1,7 +1,6 @@
 ﻿import '../../../core/network/d1_service.dart';
 import 'package:flutter/foundation.dart';
 import '../models/parent_models.dart';
-import 'package:flutter/foundation.dart';
 
 class ParentService {
   final _d1Service = D1Service();
@@ -11,11 +10,12 @@ class ParentService {
     try {
       final sql = """
         SELECT u.id, u.full_name as name, s.id as student_id, s.nis,
-               s.nama as student_name, c.nama as class_name, c.id as class_id,
-               t.nama as teacher_name
+               s.name as student_name, c.name as class_name, c.id as class_id,
+               t.name as teacher_name
         FROM users u
-        LEFT JOIN students s ON (u.id = s.user_id OR u.nis_nip = s.nis)
-        LEFT JOIN classes c ON s.kelas_id = c.id
+        JOIN parent_students ps ON u.id = ps.parent_user_id
+        JOIN students s ON ps.student_id = s.id
+        LEFT JOIN classes c ON s.class_id = c.id
         LEFT JOIN teachers t ON c.teacher_id = t.id
         WHERE u.id = ?
         LIMIT 1
@@ -36,14 +36,14 @@ class ParentService {
     try {
       final today = DateTime.now().toIso8601String().split('T')[0];
       final results = await _d1Service.query(
-        "SELECT * FROM absensi WHERE siswa_id = ? AND tanggal = ? LIMIT 1",
+        "SELECT * FROM attendance WHERE student_id = ? AND date = ? LIMIT 1",
         params: [studentId, today]);
       if (results.isNotEmpty) {
         final d = results.first;
         return ChildAttendanceSummary(
           status: d['status']?.toString().toUpperCase() ?? 'HADIR',
           time:   '--:--', 
-          date:   DateTime.parse(d['tanggal']));
+          date:   DateTime.parse(d['date']));
       }
       return null;
     } catch (e) { return null; }
@@ -94,11 +94,39 @@ class ParentService {
   Future<List<Map<String, dynamic>>> getStudentGrades(String studentId) async {
     try {
       final results = await _d1Service.query("""
-        SELECT sg.*, sub.nama as mapel_nama
-        FROM nilai_siswa sg
-        JOIN subjects sub ON sg.mapel_id = sub.id
-        WHERE sg.siswa_id = ?
+        SELECT sg.*, sub.name as mapel_nama
+        FROM student_grades sg
+        JOIN subjects sub ON sg.subject_id = sub.id
+        WHERE sg.student_id = ?
         ORDER BY sg.id DESC
+      """, params: [studentId]);
+      return List<Map<String, dynamic>>.from(results);
+    } catch (e) { return []; }
+  }
+
+  // ── RAPOR ──────────────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> getStudentRapor(String studentId) async {
+    try {
+      final results = await _d1Service.query("""
+        SELECT sg.*, sub.name as mapel_nama, sub.min_score as kkm,
+               sem.nama as semester_name
+        FROM student_grades sg
+        JOIN subjects sub ON sg.subject_id = sub.id
+        JOIN semesters sem ON sg.semester_id = sem.id
+        WHERE sg.student_id = ?
+        ORDER BY sem.nama, sub.name, sg.type
+      """, params: [studentId]);
+      return List<Map<String, dynamic>>.from(results);
+    } catch (e) { return []; }
+  }
+
+  // ── ABSENSI HISTORY ────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> getStudentAttendanceHistory(String studentId) async {
+    try {
+      final results = await _d1Service.query("""
+        SELECT date, status, notes FROM attendance
+        WHERE student_id = ?
+        ORDER BY date DESC
       """, params: [studentId]);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) { return []; }
@@ -108,18 +136,45 @@ class ParentService {
   Future<List<Map<String, dynamic>>> fetchChildSchedule(String studentId) async {
     try {
       final results = await _d1Service.query("""
-        SELECT ts.*, sub.nama as subject_name, t.nama as teacher_name,
-               ts2.jam_mulai as start_time, ts2.jam_selesai as end_time,
-               ts2.hari as day
-        FROM jadwal_pelajaran ts
-        JOIN students stu ON ts.kelas_id = stu.kelas_id
-        JOIN subjects sub ON ts.mapel_id = sub.id
-        JOIN teachers t ON ts.guru_id = t.id
+        SELECT ts.*, sub.name as subject_name, t.name as teacher_name,
+               ts2.start_time, ts2.end_time,
+               ts2.day
+        FROM teaching_schedules ts
+        JOIN students stu ON ts.class_id = stu.class_id
+        JOIN subjects sub ON ts.subject_id = sub.id
+        JOIN teachers t ON ts.teacher_id = t.id
         JOIN time_slots ts2 ON ts.time_slot_id = ts2.id
         WHERE stu.id = ?
-        ORDER BY ts2.hari, ts2.jam_mulai
+        ORDER BY ts2.day, ts2.start_time
       """, params: [studentId]);
       return List<Map<String, dynamic>>.from(results);
+    } catch (e) { return []; }
+  }
+
+  // ── EXAM SCHEDULES ─────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> getExamSchedules(String classLevel) async {
+    try {
+      final results = await _d1Service.query(
+        "SELECT * FROM exam_schedules WHERE class_level = ? ORDER BY date_label ASC, session_name ASC",
+        params: [classLevel],
+      );
+      return List<Map<String, dynamic>>.from(results);
+    } catch (e) { return []; }
+  }
+
+  // ── FISCAL INFO ────────────────────────────────────────────
+  Future<List<String>> getFiscalMonths() async {
+    try {
+      final res = await _d1Service.query(
+        "SELECT academic_start_month FROM system_settings WHERE id = 1 LIMIT 1");
+      int start = res.isNotEmpty ? (res.first['academic_start_month'] ?? 7) : 7;
+      const allMonths = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+          'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      List<String> generated = [];
+      for (int i = 0; i < 12; i++) {
+        generated.add(allMonths[(start - 1 + i) % 12]);
+      }
+      return generated;
     } catch (e) { return []; }
   }
 
@@ -138,11 +193,11 @@ class ParentService {
     try {
       final results = await _d1Service.query("""
         SELECT bm.*, bp.nama as program_name,
-               sub.nama as subject_name, sub.id as subject_id
+               sub.name as subject_name, sub.id as subject_id
         FROM bimbel_materi bm
         JOIN bimbel_programs bp ON bm.program_id = bp.id
         JOIN bimbel_participants bpa ON bpa.program_id = bp.id
-        LEFT JOIN subjects sub ON bp.nama = sub.nama
+        LEFT JOIN subjects sub ON bp.nama = sub.name
         WHERE bpa.siswa_id = ? AND bpa.status = 'active'
           AND bm.type IN ('drive','youtube','link','arsip')
         ORDER BY bm.created_at DESC
@@ -159,11 +214,11 @@ class ParentService {
     try {
       final results = await _d1Service.query("""
         SELECT bm.*, bp.nama as program_name,
-               sub.nama as subject_name, sub.id as subject_id
+               sub.name as subject_name, sub.id as subject_id
         FROM bimbel_materi bm
         JOIN bimbel_programs bp ON bm.program_id = bp.id
         JOIN bimbel_participants bpa ON bpa.program_id = bp.id
-        LEFT JOIN subjects sub ON bp.nama = sub.nama
+        LEFT JOIN subjects sub ON bp.nama = sub.name
         WHERE bpa.siswa_id = ? AND bpa.status = 'active'
           AND bm.type IN ('cbt','tugas')
         ORDER BY bm.created_at DESC
@@ -179,12 +234,12 @@ class ParentService {
   Future<List<Map<String, dynamic>>> getChildSubjects(String studentId) async {
     try {
       final results = await _d1Service.query("""
-        SELECT DISTINCT sub.id, sub.nama, sub.kode
-        FROM jadwal_pelajaran ts
-        JOIN students stu ON ts.kelas_id = stu.kelas_id
-        JOIN subjects sub ON ts.mapel_id = sub.id
+        SELECT DISTINCT sub.id, sub.name, sub.kode
+        FROM teaching_schedules ts
+        JOIN students stu ON ts.class_id = stu.class_id
+        JOIN subjects sub ON ts.subject_id = sub.id
         WHERE stu.id = ?
-        ORDER BY sub.nama
+        ORDER BY sub.name
       """, params: [studentId]);
       return List<Map<String, dynamic>>.from(results);
     } catch (e) { return []; }
@@ -196,7 +251,7 @@ class ParentService {
     try {
       final results = await _d1Service.query("""
         SELECT bpa.program_id, bp.nama as program_name,
-               t.nama as teacher_name, bpa.status,
+               t.name as teacher_name, bpa.status,
                COUNT(bs.id) as total_sessions
         FROM bimbel_participants bpa
         JOIN bimbel_programs bp ON bpa.program_id = bp.id
@@ -267,7 +322,4 @@ class ParentService {
     } catch (e) { return []; }
   }
 
-  /// Alias untuk getStudentBimbelDetail — digunakan oleh ParentBimbelProgramScreen
-  Future<List<Map<String, dynamic>>> getStudentBimbelPrograms(String studentId) =>
-      getStudentBimbelDetail(studentId);
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/network/d1_service.dart';
 import '../../../core/utils/context_extensions.dart';
 import '../../../core/utils/exam_schedule_pdf_helper.dart';
@@ -21,11 +22,11 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
   final ScrollController _mainScrollController = ScrollController();
   final ScrollController _horizontalScrollController = ScrollController();
   
-  List<String> _dates = ['Hari Ke-1'];
+  final List<String> _dates = ['Hari Ke-1'];
 
-  List<String> _rooms = ['Ruang 01', 'Ruang 02', 'Ruang 03', 'Ruang 04'];
+  final List<String> _rooms = ['Ruang 01', 'Ruang 02', 'Ruang 03', 'Ruang 04'];
   
-  List<Map<String, String>> _sessions = [
+  final List<Map<String, String>> _sessions = [
     {'sesi': 'Sesi 1', 'waktu': '07:30 - 09:30'},
     {'sesi': 'Sesi 2', 'waktu': '10:00 - 12:00'},
     {'sesi': 'Sesi 3', 'waktu': '13:00 - 15:00'},
@@ -42,33 +43,8 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
   }
 
   Future<void> _initData() async {
-    await _ensureTableExists();
     await _fetchInventory();
     await _fetchExistingSchedules();
-  }
-
-  Future<void> _ensureTableExists() async {
-    try {
-      const sql = """
-        CREATE TABLE IF NOT EXISTS exam_schedules (
-          id TEXT PRIMARY KEY,
-          exam_type TEXT,
-          exam_name TEXT,
-          semester TEXT,
-          class_level TEXT,
-          date_label TEXT,
-          session_name TEXT,
-          time_range TEXT,
-          room_name TEXT,
-          subject_name TEXT,
-          supervisor_name TEXT,
-          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        )
-      """;
-      await _d1Service.query(sql);
-    } catch (e) {
-      debugPrint("Error ensureTableExists: $e");
-    }
   }
 
   Future<void> _fetchInventory() async {
@@ -78,7 +54,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
       
       setState(() {
         _examSubjects.clear();
-        for (var m in (mapels as List)) {
+        for (var m in mapels) {
           // We don't want cross join here, just show available subjects.
           // For now, let's just use the first teacher as default or let user choose?
           // Actually, the UI expects a Map<String, String> with 'mapel' and 'pengawas'.
@@ -184,18 +160,12 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Jadwal Ujian BERHASIL DISIMPAN & SINKRON ke database!'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        context.showSuccessSnackBar('Jadwal Ujian BERHASIL DISIMPAN & SINKRON ke database!');
       }
     } catch (e) {
-      context.showErrorSnackBar('Gagal menyimpan: $e');
+      if (mounted) context.showErrorSnackBar('Gagal menyimpan jadwal ujian. Coba beberapa saat lagi.');
     } finally {
-      setState(() => _isSaving = false);
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
@@ -258,7 +228,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                 children: [
                   const Text(
                     'Manajemen Jadwal Ujian',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueWK),
                   ),
                   const SizedBox(width: 16),
                   Container(
@@ -279,7 +249,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                     child: DropdownButton<String>(
                       value: _selectedExamType,
                       underline: const SizedBox(),
-                      items: ['PAS (Penilaian Akhir Semester)', 'PTS (Penilaian Tengah Semester)', 'Ujian Madrasah (UM)', 'Custom']
+                      items: ['PAS (Penilaian Akhir Semester)', 'PTS (Penilaian Tengah Semester)', 'Ujian Sekolah (US)', 'Custom']
                           .map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 13)))).toList(),
                       onChanged: (val) {
                         setState(() => _selectedExamType = val!);
@@ -472,7 +442,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+                        boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
                       ),
                       child: Scrollbar(
                         controller: _horizontalScrollController,
@@ -485,7 +455,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                           headingRowHeight: 50,
                           dataRowMinHeight: 80,
                           dataRowMaxHeight: 80,
-                          headingRowColor: MaterialStateProperty.all(Colors.teal.shade50),
+                          headingRowColor: WidgetStateProperty.all(Colors.teal.shade50),
                           border: TableBorder.all(color: Colors.grey.shade200),
                           columns: [
                             DataColumn(label: Row(
@@ -560,7 +530,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
 
                                   return DataCell(
                                     DragTarget<Map<String, String>>(
-                                      onAccept: (exam) => _handleDrop(room, sessionIndex, exam),
+                                      onAcceptWithDetails: (details) => _handleDrop(room, sessionIndex, details.data),
                                       builder: (context, candidateData, rejectedData) {
                                         return Container(
                                           width: 160,
@@ -580,7 +550,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                                                       mainAxisAlignment: MainAxisAlignment.center,
                                                       crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
-                                                        Text(assigned['mapel']!, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                                        Text(assigned['mapel']!, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.blueWK), maxLines: 1, overflow: TextOverflow.ellipsis),
                                                         const SizedBox(height: 4),
                                                         Row(
                                                           children: [
@@ -630,7 +600,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Mata Pelajaran & Pengawas', style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+                    const Text('Mata Pelajaran & Pengawas', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.blueWK)),
                     const Text('Drag ke Ruang Ujian', style: TextStyle(fontSize: 11, color: Colors.grey)),
                     const SizedBox(height: 16),
                     Expanded(
@@ -648,7 +618,7 @@ class _WakakurJadwalUjianState extends State<WakakurJadwalUjian> {
                                 decoration: BoxDecoration(
                                   color: Colors.white,
                                   borderRadius: BorderRadius.circular(8),
-                                  boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)],
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10)],
                                 ),
                                 child: Text(exam['mapel']!, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                               ),

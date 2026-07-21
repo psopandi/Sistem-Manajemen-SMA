@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../services/bimbel_service.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class BimbelLatihanUnifiedScreen extends StatefulWidget {
   final String programId;
@@ -69,9 +70,9 @@ class _BimbelLatihanUnifiedScreenState extends State<BimbelLatihanUnifiedScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isActive ? color : color.withOpacity(0.1),
+              color: isActive ? color : color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
-              boxShadow: isActive ? [BoxShadow(color: color.withOpacity(0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
+              boxShadow: isActive ? [BoxShadow(color: color.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4))] : [],
             ),
             child: Icon(icon, color: isActive ? Colors.white : color, size: 24),
           ),
@@ -171,7 +172,7 @@ class _TambahPertemuanFormState extends State<_TambahPertemuanForm> with SafeAsy
 
   Future<void> _save() async {
     if (_meetNumCtrl.text.isEmpty || _titleCtrl.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Nomor pertemuan dan judul wajib diisi')));
+      context.showSuccessSnackBar('Nomor pertemuan dan judul wajib diisi');
       return;
     }
     await safeCall(
@@ -360,7 +361,7 @@ class _TambahSoalCBTState extends State<_TambahSoalCBT> with SafeAsync {
 
   Future<void> _save() async {
     if (_questionCtrl.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Soal wajib diisi')));
+      context.showSuccessSnackBar('Soal wajib diisi');
       return;
     }
     

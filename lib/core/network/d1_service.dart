@@ -9,31 +9,67 @@ class D1Service {
   factory D1Service() => _instance;
   D1Service._internal();
 
-  /// Menjalankan query SQL umum ke Cloudflare D1 via Worker Bridge
-  Future<List<dynamic>> query(String sql, {List<dynamic>? params}) async {
-    try {
-      final response = await http.post(
-        Uri.parse("${D1Config.baseUrl}/query"),
-        headers: {
-          "Content-Type": "application/json",
-          if (D1Config.apiKey.isNotEmpty) "X-API-Key": D1Config.apiKey,
-        },
-        body: jsonEncode({
-          "sql": sql,
-          "params": params ?? [],
-        }),
-      );
+  String? _jwtToken;
 
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        // Cloudflare D1 mengembalikan object dengan key 'results'
-        return data['results'] ?? [];
-      } else {
-        throw Exception("Gagal menjalankan query: ${response.body}");
-      }
-    } catch (e) {
-      throw Exception("Kesalahan koneksi D1: $e");
+  /// Cek apakah user sudah login (memiliki JWT token)
+  bool get isLoggedIn => _jwtToken != null && _jwtToken!.isNotEmpty;
+
+  /// Set JWT token setelah login berhasil
+  void setToken(String? token) {
+    _jwtToken = token;
+  }
+
+  /// Hapus JWT token saat logout
+  void clearToken() {
+    _jwtToken = null;
+  }
+
+  Map<String, String> _buildHeaders() {
+    final headers = <String, String>{
+      "Content-Type": "application/json",
+    };
+    // Prioritaskan JWT token jika tersedia
+    if (_jwtToken != null && _jwtToken!.isNotEmpty) {
+      headers["Authorization"] = "Bearer $_jwtToken";
+    } else if (D1Config.apiKey.isNotEmpty) {
+      headers["X-API-Key"] = D1Config.apiKey;
     }
+    return headers;
+  }
+
+  Future<List<dynamic>> query(String sql, {List<dynamic>? params, int retries = 1}) async {
+    for (int attempt = 0; attempt <= retries; attempt++) {
+      try {
+        final response = await http.post(
+          Uri.parse("${D1Config.baseUrl}/query"),
+          headers: _buildHeaders(),
+          body: jsonEncode({
+            "sql": sql,
+            "params": params ?? [],
+          }),
+        ).timeout(const Duration(seconds: 30));
+
+        if (response.statusCode == 200) {
+          final data = jsonDecode(response.body);
+          return data['results'] ?? [];
+        }
+
+        final errorData = jsonDecode(response.body);
+        final message = errorData['message'] ?? "Gagal menjalankan query";
+
+        if (errorData['code'] == 'RLS_DENIED') {
+          throw D1Exception(message, code: 'RLS_DENIED');
+        }
+
+        throw D1Exception(message);
+      } on D1Exception {
+        rethrow;
+      } catch (_) {
+        if (attempt == retries) rethrow;
+        await Future.delayed(Duration(milliseconds: 500 * (attempt + 1)));
+      }
+    }
+    throw D1Exception("Gagal menjalankan query setelah ${retries + 1} percobaan");
   }
 
   /// Khusus untuk proses Login
@@ -42,7 +78,7 @@ class D1Service {
     try {
       final response = await http.post(
         Uri.parse("${D1Config.baseUrl}/login"),
-        headers: {"Content-Type": "application/json"},
+        headers: {"Content-Type": "application/json", "X-API-Key": D1Config.apiKey},
         body: jsonEncode({
           "identifier": identifier,
           "password": password,
@@ -50,9 +86,6 @@ class D1Service {
           "deviceName": deviceName,
         }),
       ).timeout(const Duration(seconds: 15));
-
-      debugPrint("DEBUG: Response Status: ${response.statusCode}");
-      debugPrint("DEBUG: Response Body: ${response.body}");
 
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
@@ -67,12 +100,15 @@ class D1Service {
       debugPrint("DEBUG: Error Login: $e");
       return {
         "success": false,
-        "message": "Kesalahan koneksi: $e"
+        "message": "Kesalahan koneksi. Periksa koneksi internet Anda."
       };
     }
   }
 
   /// Mengunduh backup database (SQLite file)
+  /// NOTE: API key via query parameter tidak ideal secara security,
+  /// tapi diperlukan karena browser download tidak bisa set header.
+  /// Solusi jangka panjang: implement signed temporary URL.
   Future<void> downloadBackup() async {
     try {
       final String url = "${D1Config.baseUrl}/backup?api_key=${D1Config.apiKey}";
@@ -89,6 +125,61 @@ class D1Service {
     }
   }
 
+  /// Ganti password via Worker (PBKDF2 — aman)
+  Future<Map<String, dynamic>> changePassword(String oldPassword, String newPassword) async {
+    try {
+      final response = await http.post(
+        Uri.parse("${D1Config.baseUrl}/change-password"),
+        headers: _buildHeaders(),
+        body: jsonEncode({
+          "oldPassword": oldPassword,
+          "newPassword": newPassword,
+        }),
+      ).timeout(const Duration(seconds: 15));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {"success": false, "message": "Kesalahan koneksi. Periksa koneksi internet Anda."};
+    }
+  }
+
+  /// Enkripsi data melalui Worker (AES-GCM)
+  Future<String> encrypt(String data) async {
+    try {
+      final response = await http.post(
+        Uri.parse("${D1Config.baseUrl}/encrypt"),
+        headers: _buildHeaders(),
+        body: jsonEncode({"data": data}),
+      );
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        return result['encrypted'] ?? data;
+      }
+      return data;
+    } catch (e) {
+      debugPrint("Encrypt error: $e");
+      return data;
+    }
+  }
+
+  /// Dekripsi data melalui Worker (AES-GCM)
+  Future<String> decrypt(String encrypted) async {
+    try {
+      final response = await http.post(
+        Uri.parse("${D1Config.baseUrl}/decrypt"),
+        headers: _buildHeaders(),
+        body: jsonEncode({"encrypted": encrypted}),
+      );
+      if (response.statusCode == 200) {
+        final result = jsonDecode(response.body);
+        return result['data'] ?? encrypted;
+      }
+      return encrypted;
+    } catch (e) {
+      debugPrint("Decrypt error: $e");
+      return encrypted;
+    }
+  }
+
   /// Mengunggah file ke Cloudflare R2 via Worker Bridge
   Future<Map<String, dynamic>> uploadFile(List<int> bytes, String fileName) async {
     try {
@@ -97,9 +188,9 @@ class D1Service {
         Uri.parse("${D1Config.baseUrl}/upload"),
       );
 
-      request.headers.addAll({
-        if (D1Config.apiKey.isNotEmpty) "X-API-Key": D1Config.apiKey,
-      });
+      final headers = _buildHeaders();
+      headers.remove("Content-Type");
+      request.headers.addAll(headers);
 
       request.files.add(
         http.MultipartFile.fromBytes(
@@ -124,8 +215,18 @@ class D1Service {
     } catch (e) {
       return {
         "success": false,
-        "message": "Kesalahan upload: $e"
+        "message": "Kesalahan upload. Periksa koneksi internet Anda."
       };
     }
   }
+}
+
+class D1Exception implements Exception {
+  final String message;
+  final String? code;
+
+  D1Exception(this.message, {this.code});
+
+  @override
+  String toString() => code != null ? '[$code] $message' : message;
 }

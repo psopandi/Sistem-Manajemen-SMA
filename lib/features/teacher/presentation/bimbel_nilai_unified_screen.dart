@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/bimbel_service.dart';
 import '../models/teacher_models.dart';
-import '../bimbel_submenus_screen.dart';
+import 'bimbel_nilai_screen.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
 
 class BimbelNilaiUnifiedScreen extends StatefulWidget {
@@ -101,7 +101,7 @@ class _BimbelNilaiUnifiedScreenState extends State<BimbelNilaiUnifiedScreen> wit
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -123,9 +123,9 @@ class _BimbelNilaiUnifiedScreenState extends State<BimbelNilaiUnifiedScreen> wit
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: isActive ? color : color.withOpacity(0.08),
+              color: isActive ? color : color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(16),
-              boxShadow: isActive ? [BoxShadow(color: color.withOpacity(0.2), blurRadius: 12, offset: const Offset(0, 6))] : [],
+              boxShadow: isActive ? [BoxShadow(color: color.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, 6))] : [],
             ),
             child: Icon(icon, color: isActive ? Colors.white : color, size: 26),
           ),
@@ -170,7 +170,7 @@ class _BimbelNilaiUnifiedScreenState extends State<BimbelNilaiUnifiedScreen> wit
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: CircleAvatar(
-              backgroundColor: (_activeTab == 0 ? Colors.orange : Colors.blue).withOpacity(0.1),
+              backgroundColor: (_activeTab == 0 ? Colors.orange : Colors.blue).withValues(alpha: 0.1),
               child: Icon(_activeTab == 0 ? Icons.edit : Icons.visibility, color: _activeTab == 0 ? Colors.orange : Colors.blue, size: 20),
             ),
             title: Text(s.topic, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
@@ -229,7 +229,7 @@ class _BimbelNilaiUnifiedScreenState extends State<BimbelNilaiUnifiedScreen> wit
       ),
       child: Row(
         children: [
-          CircleAvatar(backgroundColor: color.withOpacity(0.1), child: Icon(icon, color: color)),
+          CircleAvatar(backgroundColor: color.withValues(alpha: 0.1), child: Icon(icon, color: color)),
           const SizedBox(width: 16),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,

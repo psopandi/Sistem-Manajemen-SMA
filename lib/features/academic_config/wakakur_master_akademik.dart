@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/providers/academic_provider.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
-import '../../../core/utils/context_extensions.dart';
 import 'models/academic_models.dart';
 
 class WakakurMasterAkademik extends ConsumerStatefulWidget {
@@ -62,7 +62,7 @@ class _WakakurMasterAkademikState extends ConsumerState<WakakurMasterAkademik> w
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF2B3674),
+                  color: AppColors.blueWK,
                 ),
               ),
               const Spacer(),
@@ -103,7 +103,7 @@ class _WakakurMasterAkademikState extends ConsumerState<WakakurMasterAkademik> w
                 ),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
+              error: (err, stack) => const Center(child: Text('Gagal memuat data semester.')),
             ),
           ),
           
@@ -127,7 +127,7 @@ class _WakakurMasterAkademikState extends ConsumerState<WakakurMasterAkademik> w
                 },
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, stack) => Center(child: Text('Error: $err')),
+              error: (err, stack) => const Center(child: Text('Gagal memuat data jurusan.')),
             ),
           ),
         ],

@@ -3,6 +3,7 @@ import '../services/teacher_service.dart';
 import '../models/teacher_models.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
 import 'bimbel_materi_screen.dart'; // Reuse for the detail forms
+import '../../../core/utils/context_extensions.dart';
 
 class TeacherMateriUnifiedScreen extends StatefulWidget {
   final Map<String, dynamic> profile;
@@ -46,7 +47,7 @@ class _TeacherMateriUnifiedScreenState extends State<TeacherMateriUnifiedScreen>
       padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
       decoration: BoxDecoration(
         color: Colors.white,
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -68,9 +69,9 @@ class _TeacherMateriUnifiedScreenState extends State<TeacherMateriUnifiedScreen>
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isActive ? color : color.withOpacity(0.08),
+              color: isActive ? color : color.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(20),
-              boxShadow: isActive ? [BoxShadow(color: color.withOpacity(0.2), blurRadius: 12, offset: const Offset(0, 6))] : [],
+              boxShadow: isActive ? [BoxShadow(color: color.withValues(alpha: 0.2), blurRadius: 12, offset: const Offset(0, 6))] : [],
             ),
             child: Icon(icon, color: isActive ? Colors.white : color, size: 28),
           ),
@@ -116,14 +117,14 @@ class _TeacherMateriUnifiedScreenState extends State<TeacherMateriUnifiedScreen>
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 20, offset: const Offset(0, 10))],
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 20, offset: const Offset(0, 10))],
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
               child: Icon(icon, color: color, size: 48),
             ),
             const SizedBox(height: 24),
@@ -218,10 +219,7 @@ class _TeacherMateriUnifiedScreenState extends State<TeacherMateriUnifiedScreen>
         .toList();
     
     if (classes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Anda belum memiliki jadwal kelas yang terdaftar'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      context.showSuccessSnackBar('Anda belum memiliki jadwal kelas yang terdaftar');
       return;
     }
 
@@ -265,10 +263,7 @@ class _TeacherMateriUnifiedScreenState extends State<TeacherMateriUnifiedScreen>
                     child: ElevatedButton(
                       onPressed: selectedClass == null ? null : () {
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                          content: Text('Materi berhasil dipublikasikan ke $selectedClass'),
-                          backgroundColor: Colors.teal.shade700,
-                        ));
+                        context.showSuccessSnackBar('Materi berhasil dipublikasikan ke $selectedClass');
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.teal.shade600,

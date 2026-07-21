@@ -1,6 +1,6 @@
 -- ============================================================
 -- UPDATE PASSWORD SUPERADMIN KE SHA-256
--- Jalankan di: Cloudflare Dashboard → D1 → si-madrasah → Console
+-- Jalankan di: Cloudflare Dashboard → D1 → si-sma → Console
 -- ============================================================
 
 -- SHA-256 dari password "Admin@123"

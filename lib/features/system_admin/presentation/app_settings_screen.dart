@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -148,7 +149,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
           Container(
             width: 200,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.5),
+              color: Colors.white.withValues(alpha: 0.5),
               border: const Border(right: BorderSide(color: Colors.black12)),
             ),
             child: Column(
@@ -188,7 +189,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
                 ),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (err, _) => Center(child: Text('Error: $err')),
+              error: (err, _) => const Center(child: Text('Gagal memuat pengaturan.')),
             ),
           ),
         ],
@@ -213,7 +214,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         decoration: BoxDecoration(
           border: Border(right: BorderSide(color: isSelected ? Colors.orange.shade600 : Colors.transparent, width: 3)),
-          color: isSelected ? Colors.orange.shade50.withOpacity(0.5) : Colors.transparent,
+          color: isSelected ? Colors.orange.shade50.withValues(alpha: 0.5) : Colors.transparent,
         ),
         child: Row(
           children: [
@@ -234,7 +235,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
           children: [
             _buildTextField(label: 'Nama Sekolah', controller: _schoolNameController, hint: 'Contoh: MA Al-Falah'),
             const SizedBox(height: 20),
-            _buildTextField(label: 'Nama Aplikasi', controller: _appNameController, hint: 'Contoh: Portal Akademik Madrasah'),
+            _buildTextField(label: 'Nama Aplikasi', controller: _appNameController, hint: 'Contoh: Portal Akademik SMA'),
             const SizedBox(height: 20),
             _buildTextField(label: 'Kepala Sekolah', controller: _headmasterNameController, hint: 'Nama Lengkap + Gelar'),
           ],
@@ -282,7 +283,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), blurRadius: 10)]),
+      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10)]),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
         const SizedBox(height: 20),
@@ -320,7 +321,7 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
         child: Container(
           height: 100, width: double.infinity,
           decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.grey.shade200)),
-          child: url != null ? ClipRRect(borderRadius: BorderRadius.circular(10), child: Image.network(url, fit: BoxFit.contain)) : const Icon(Icons.add_photo_alternate_outlined, color: Colors.grey),
+          child: url != null ? ClipRRect(borderRadius: BorderRadius.circular(10), child: CachedNetworkImage(imageUrl: url, fit: BoxFit.contain)) : const Icon(Icons.add_photo_alternate_outlined, color: Colors.grey),
         ),
       ),
     ]);
@@ -335,13 +336,6 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
       label: const Text('Simpan Perubahan', style: TextStyle(fontWeight: FontWeight.bold)),
       style: ElevatedButton.styleFrom(backgroundColor: Colors.orange.shade700, foregroundColor: Colors.white, minimumSize: const Size(200, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
     );
-  }
-
-  /// Hashing SHA-256 untuk password
-  String _hashPassword(String password) {
-    final bytes = utf8.encode(password);
-    final digest = sha256.convert(bytes);
-    return digest.toString();
   }
 
   Future<void> _saveSecuritySettings() async {
@@ -363,38 +357,21 @@ class _AppSettingsScreenState extends ConsumerState<AppSettingsScreen> with Safe
       return;
     }
 
-    final user = ref.read(authProvider).user;
-    if (user == null) {
-      context.showErrorSnackBar('Sesi tidak valid, silakan login ulang.');
-      return;
-    }
-
     await safeCall(
       context: context,
       action: () async {
         final d1 = D1Service();
-        // Verifikasi password lama
-        final oldHash = _hashPassword(oldPass);
-        final result = await d1.query(
-          'SELECT id FROM users WHERE id = ? AND password_hash = ? LIMIT 1',
-          params: [user.id, oldHash],
-        );
-        if ((result as List).isEmpty) {
-          throw 'Password lama tidak sesuai.';
+        final result = await d1.changePassword(oldPass, newPass);
+        if (result['success'] != true) {
+          throw result['message'] ?? 'Gagal mengubah password.';
         }
-        // Update ke password baru
-        final newHash = _hashPassword(newPass);
-        await d1.query(
-          'UPDATE users SET password_hash = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
-          params: [newHash, user.id],
-        );
         // Reset field setelah berhasil
         if (mounted) {
           _oldPasswordController.clear();
           _newPasswordController.clear();
           _confirmPasswordController.clear();
         }
-        if (kDebugMode) debugPrint('Password berhasil diperbarui untuk user: ${user.id}');
+        if (kDebugMode) debugPrint('Password berhasil diperbarui via Worker (PBKDF2)');
       },
       successMessage: 'Password berhasil diperbarui!',
     );

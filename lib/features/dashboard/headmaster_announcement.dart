@@ -4,6 +4,8 @@ import '../announcement/models/announcement.dart';
 import '../announcement/services/announcement_service.dart';
 import '../../core/providers/auth_provider.dart';
 import 'package:intl/intl.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/utils/context_extensions.dart';
 
 class HeadmasterAnnouncement extends ConsumerStatefulWidget {
   const HeadmasterAnnouncement({super.key});
@@ -38,6 +40,7 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
@@ -50,7 +53,7 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
                 style: TextStyle(
                   fontSize: 24,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF2B3674),
+                  color: AppColors.blueKS,
                 ),
               ),
               const Spacer(),
@@ -59,7 +62,7 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
                 icon: const Icon(Icons.add_alert),
                 label: const Text('Buat Pengumuman'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2B3674),
+                  backgroundColor: AppColors.blueKS,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -77,7 +80,7 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: MediaQuery.of(context).size.width > 800 ? 3 : (MediaQuery.of(context).size.width > 500 ? 2 : 1),
+                crossAxisCount: screenWidth > 800 ? 3 : (screenWidth > 500 ? 2 : 1),
                 crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
                 childAspectRatio: 1.5,
@@ -122,7 +125,7 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -132,14 +135,14 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: themeColor.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
+                decoration: BoxDecoration(color: themeColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
                 child: Text(targetText, style: TextStyle(color: themeColor, fontSize: 10, fontWeight: FontWeight.bold)),
               ),
               Text(dateStr, style: TextStyle(color: Colors.grey.shade500, fontSize: 11)),
             ],
           ),
           const SizedBox(height: 12),
-          Text(announcement.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2B3674))),
+          Text(announcement.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.blueKS)),
           const SizedBox(height: 8),
           Expanded(
             child: Text(
@@ -220,9 +223,11 @@ class _HeadmasterAnnouncementState extends ConsumerState<HeadmasterAnnouncement>
                     final success = await _announcementService.createAnnouncement(newAnnouncement);
 
                     if (success) {
-                      if (context.mounted) Navigator.pop(context);
+                      if (context.mounted) {
+                        Navigator.pop(context);
+                        context.showSuccessSnackBar('Pengumuman berhasil dibuat');
+                      }
                       _loadAnnouncements();
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Pengumuman berhasil dibuat')));
                     }
                   },
                   child: const Text('Kirim'),

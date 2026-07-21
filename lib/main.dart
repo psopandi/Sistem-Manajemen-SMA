@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'core/network/d1_config.dart';
-import 'core/network/d1_service.dart';
+import 'features/system_admin/services/system_service.dart';
 import 'injection.dart';
 
 void main() async {
@@ -17,6 +17,9 @@ void main() async {
 
   // Inisiasi dependency tambahan
   await setupInjection();
+
+  // One-time migration kolom SPP
+  await SystemService.init();
 
   runApp(
     const ProviderScope(
@@ -54,8 +57,9 @@ class _ConfigErrorApp extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Buka lib/core/network/d1_config.dart\n'
-                  'dan isi baseUrl dari dashboard Cloudflare Worker Anda.',
+                  'Gunakan --dart-define saat build:\n'
+                  'flutter run --dart-define=D1_BASE_URL=https://...\n'
+                  '           --dart-define=D1_API_KEY=your_key',
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                   textAlign: TextAlign.center,
                 ),
@@ -69,7 +73,7 @@ class _ConfigErrorApp extends StatelessWidget {
                       border: Border.all(color: Colors.orange.shade200),
                     ),
                     child: const Text(
-                      'DEBUG: Pastikan baseUrl di d1_config.dart sudah benar\n'
+                      'DEBUG: Pastikan --dart-define sudah benar\n'
                       'agar aplikasi dapat terhubung ke Worker D1.',
                       style: TextStyle(fontSize: 12, fontFamily: 'monospace'),
                     ),

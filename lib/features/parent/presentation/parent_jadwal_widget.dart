@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/providers/auth_provider.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../academic_config/services/schedule_service.dart';
 import '../../academic_config/services/academic_service.dart';
 import '../../academic_config/models/scheduling_models.dart';
@@ -62,9 +63,9 @@ class _ParentJadwalWidgetState extends ConsumerState<ParentJadwalWidget> {
       // 3. Get Schedules
       _schedules = await _scheduleService.getClassSchedules(classId, _activeSemesterId!);
       
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
-      setState(() {
+      if (mounted) setState(() {
         _isLoading = false;
         _errorMessage = e.toString();
       });
@@ -106,9 +107,9 @@ class _ParentJadwalWidgetState extends ConsumerState<ParentJadwalWidget> {
               label: Text(_days[index]),
               selected: isSelected,
               onSelected: (val) => setState(() => _selectedDay = _days[index]),
-              selectedColor: Colors.deepOrange.shade100,
+              selectedColor: AppColors.blueLight.withValues(alpha: 0.2),
               labelStyle: TextStyle(
-                color: isSelected ? Colors.deepOrange.shade800 : Colors.black87,
+                color: isSelected ? AppColors.blueGM : Colors.black87,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -148,21 +149,21 @@ class _ParentJadwalWidgetState extends ConsumerState<ParentJadwalWidget> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.grey.shade100),
-            boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+            boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Colors.deepOrange.shade50, borderRadius: BorderRadius.circular(12)),
-                child: Icon(Icons.school_outlined, color: Colors.deepOrange.shade700, size: 24),
+                decoration: BoxDecoration(color: AppColors.blueLight.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.school_outlined, color: AppColors.blueGM, size: 24),
               ),
               const SizedBox(width: 20),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.subjectName ?? 'Mata Pelajaran', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF2B3674))),
+                    Text(item.subjectName ?? 'Mata Pelajaran', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppColors.textDark)),
                     const SizedBox(height: 4),
                     Row(
                       children: [

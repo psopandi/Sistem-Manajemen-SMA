@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/network/d1_service.dart';
+import '../../core/theme/app_colors.dart';
 
 class HeadmasterAcademicReport extends StatefulWidget {
   const HeadmasterAcademicReport({super.key});
@@ -32,23 +33,23 @@ class _HeadmasterAcademicReportState extends State<HeadmasterAcademicReport> {
       // 1. Ambil data kelas
       final classData = await _d1Service.query(
         """
-        SELECT k.*, g.nama as guru_nama 
-        FROM kelas k
-        LEFT JOIN guru g ON k.wali_id = g.id
-        ORDER BY k.nama ASC
+        SELECT k.*, g.name as guru_nama 
+        FROM classes k
+        LEFT JOIN teachers g ON k.teacher_id = g.id
+        ORDER BY k.name ASC
         """
       );
       
       // 2. Ambil total siswa
-      final studentRes = await _d1Service.query("SELECT COUNT(*) as total FROM siswa");
+      final studentRes = await _d1Service.query("SELECT COUNT(*) as total FROM students");
       
       // 3. Ambil total guru
-      final teacherRes = await _d1Service.query("SELECT COUNT(*) as total FROM guru");
+      final teacherRes = await _d1Service.query("SELECT COUNT(*) as total FROM teachers");
 
       setState(() {
-        _classStats = List<Map<String, dynamic>>.from(classData as List);
-        _totalStudents = (studentRes as List).isNotEmpty ? studentRes.first['total'] : 0;
-        _totalTeachers = (teacherRes as List).isNotEmpty ? teacherRes.first['total'] : 0;
+        _classStats = List<Map<String, dynamic>>.from(classData);
+        _totalStudents = studentRes.isNotEmpty ? studentRes.first['total'] : 0;
+        _totalTeachers = teacherRes.isNotEmpty ? teacherRes.first['total'] : 0;
         _isLoading = false;
       });
     } catch (e) {
@@ -68,7 +69,7 @@ class _HeadmasterAcademicReportState extends State<HeadmasterAcademicReport> {
         children: [
           const Text(
             'Laporan Akademik',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueKS),
           ),
           const SizedBox(height: 24),
           
@@ -99,7 +100,7 @@ class _HeadmasterAcademicReportState extends State<HeadmasterAcademicReport> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -143,7 +144,7 @@ class _HeadmasterAcademicReportState extends State<HeadmasterAcademicReport> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -152,7 +153,7 @@ class _HeadmasterAcademicReportState extends State<HeadmasterAcademicReport> {
           const SizedBox(height: 12),
           Text(title, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.blueKS)),
         ],
       ),
     );

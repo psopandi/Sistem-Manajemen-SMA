@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../core/router/app_router.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/providers/academic_provider.dart';
-import '../../core/providers/system_provider.dart';
-import '../../core/providers/auth_provider.dart';
 import 'wakakur_master_akademik.dart';
 import 'wakakur_jadwal_mengajar.dart';
 import 'wakakur_jadwal_ujian.dart';
@@ -12,6 +9,7 @@ import 'wakakur_monitoring_akademik.dart';
 import 'wakakur_rapor.dart';
 import 'wakakur_kenaikan.dart';
 import 'wakakur_laporan_bimbel.dart';
+import 'wakakur_approve_bimbel.dart';
 import '../../shared/widgets/shared_top_bar.dart';
 import '../../shared/widgets/shared_sidebar.dart';
 
@@ -24,7 +22,7 @@ class WakakurDashboardScreen extends ConsumerStatefulWidget {
 
 class _WakakurDashboardScreenState extends ConsumerState<WakakurDashboardScreen> {
   int _selectedIndex = 0;
-  Key _screenKey = UniqueKey();
+  final Key _screenKey = UniqueKey();
   String? _selectedSemesterId;
 
   final List<Map<String, dynamic>> _menuItems = [
@@ -36,11 +34,13 @@ class _WakakurDashboardScreenState extends ConsumerState<WakakurDashboardScreen>
     {'title': 'Rapor', 'icon': Icons.assignment_outlined},
     {'title': 'Kenaikan Kelas', 'icon': Icons.trending_up_outlined},
     {'title': 'Laporan Bimbel', 'icon': Icons.menu_book_outlined},
+    {'title': 'Approve Bimbel', 'icon': Icons.verified_outlined},
   ];
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width > 800;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isDesktop = screenWidth > 800;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF4F7FE),
@@ -94,6 +94,7 @@ class _WakakurDashboardScreenState extends ConsumerState<WakakurDashboardScreen>
       case 5: return WakakurRapor(key: _screenKey);
       case 6: return WakakurKenaikanKelas(key: _screenKey);
       case 7: return WakakurLaporanBimbel(key: _screenKey);
+      case 8: return WakakurApproveBimbel(key: _screenKey);
       default: return _buildMainDashboard();
     }
   }
@@ -111,7 +112,7 @@ class _WakakurDashboardScreenState extends ConsumerState<WakakurDashboardScreen>
             children: [
               const Text(
                 'Dashboard Kurikulum',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueWK),
               ),
               const Spacer(),
               semestersAsync.when(
@@ -148,8 +149,9 @@ class _WakakurDashboardScreenState extends ConsumerState<WakakurDashboardScreen>
   }
 
   Widget _buildStatsGrid() {
+    final screenWidth = MediaQuery.of(context).size.width;
     return GridView.count(
-      crossAxisCount: MediaQuery.of(context).size.width > 800 ? 4 : 2,
+      crossAxisCount: screenWidth > 800 ? 4 : 2,
       crossAxisSpacing: 16,
       mainAxisSpacing: 16,
       childAspectRatio: 2.2,
@@ -185,15 +187,4 @@ class _WakakurDashboardScreenState extends ConsumerState<WakakurDashboardScreen>
     );
   }
 
-  Future<void> _syncData() async {
-    showDialog(context: context, barrierDismissible: false, builder: (context) => const Center(child: CircularProgressIndicator()));
-    await Future.delayed(const Duration(milliseconds: 800));
-    ref.invalidate(semestersProvider);
-    ref.invalidate(departmentsProvider);
-    ref.invalidate(activeSemesterProvider);
-    if (!mounted) return;
-    Navigator.pop(context);
-    setState(() => _screenKey = UniqueKey());
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sinkronisasi Berhasil!')));
-  }
 }

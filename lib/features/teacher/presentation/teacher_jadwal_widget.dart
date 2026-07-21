@@ -61,9 +61,9 @@ class _TeacherJadwalWidgetState extends ConsumerState<TeacherJadwalWidget> {
       // 3. Get Schedules
       _schedules = await _scheduleService.getTeacherSchedules(teacherId, _activeSemesterId!);
       
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     } catch (e) {
-      setState(() {
+      if (mounted) setState(() {
         _isLoading = false;
         _errorMessage = e.toString();
       });
@@ -147,7 +147,7 @@ class _TeacherJadwalWidgetState extends ConsumerState<TeacherJadwalWidget> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: Colors.grey.shade100),
-            boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))],
+            boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4))],
           ),
           child: Row(
             children: [

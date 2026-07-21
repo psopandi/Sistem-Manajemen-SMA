@@ -47,6 +47,7 @@ dependencies:
   printing: ^5.14.3
   pdf: ^3.11.3
   device_info_plus: ^11.2.1
+  cached_network_image: ^3.4.0
 
 dev_dependencies:
   flutter_test:

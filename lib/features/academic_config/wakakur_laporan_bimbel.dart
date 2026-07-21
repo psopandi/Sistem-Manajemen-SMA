@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/theme/app_colors.dart';
 import '../teacher/services/bimbel_service.dart';
 
 class WakakurLaporanBimbel extends StatefulWidget {
@@ -10,7 +11,6 @@ class WakakurLaporanBimbel extends StatefulWidget {
 
 class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
   final _bimbelService = BimbelService();
-  bool _isLoading = true;
   List<Map<String, dynamic>> _programSummaries = [];
   int _totalStudents = 0;
   int _totalPrograms = 0;
@@ -23,7 +23,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
   }
 
   Future<void> _loadData() async {
-    setState(() => _isLoading = true);
+    setState(() {});
     try {
       final summaries = await _bimbelService.fetchProgramSummaries();
       
@@ -34,16 +34,15 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
         totalAvg += (s['avg_score'] ?? 0.0);
       }
 
-      setState(() {
+      if (mounted) setState(() {
         _programSummaries = summaries;
         _totalPrograms = summaries.length;
         _totalStudents = totalS;
         _avgAttendance = summaries.isNotEmpty ? (totalAvg / summaries.length) : 0;
-        _isLoading = false;
       });
     } catch (e) {
       debugPrint("Error load bimbel report: $e");
-      setState(() => _isLoading = false);
+      if (mounted) setState(() {});
     }
   }
   @override
@@ -55,7 +54,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
         children: [
           const Text(
             'Laporan Layanan Bimbel',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueWK),
           ),
           const SizedBox(height: 8),
           const Text('Monitoring keaktifan peserta dan kehadiran instruktur bimbingan belajar.', 
@@ -86,7 +85,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
         children: [
           Container(
             padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
             child: Icon(icon, color: color, size: 20),
           ),
           const SizedBox(width: 12),
@@ -115,13 +114,13 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10)],
+          boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.05), blurRadius: 10)],
         ),
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
               child: Icon(icon, color: color),
             ),
             const SizedBox(width: 16),
@@ -129,7 +128,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
-                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+                Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.blueWK)),
                 Text(subtitle, style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.bold)),
               ],
             )
@@ -173,7 +172,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
       DataCell(
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(4)),
           child: Text(status, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
         ),
       ),
@@ -196,7 +195,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
       physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (context, index) {
         final p = _programSummaries[index];
-        return _studentProgessCard(p['nama'], p['student_count'], (p['student_count'] * 0.85).toInt()); // Mock attendance for now
+        return _studentProgessCard(p['name'] ?? p['nama'], p['student_count'], p['session_count'] ?? 0);
       },
     );
   }
@@ -221,7 +220,7 @@ class _WakakurLaporanBimbelState extends State<WakakurLaporanBimbel> {
           const SizedBox(height: 8),
           LinearProgressIndicator(
             value: percent,
-            backgroundColor: Colors.teal.withOpacity(0.1),
+            backgroundColor: Colors.teal.withValues(alpha: 0.1),
             color: Colors.teal,
             minHeight: 6,
           ),

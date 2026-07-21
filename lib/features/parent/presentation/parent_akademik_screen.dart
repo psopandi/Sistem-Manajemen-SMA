@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/parent_service.dart';
 import 'parent_exam_schedule_screen.dart';
+import 'parent_rapor_screen.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ParentAkademikScreen extends StatefulWidget {
   final String studentId;
@@ -13,16 +15,24 @@ class ParentAkademikScreen extends StatefulWidget {
   State<ParentAkademikScreen> createState() => _ParentAkademikScreenState();
 }
 
-class _ParentAkademikScreenState extends State<ParentAkademikScreen> {
+class _ParentAkademikScreenState extends State<ParentAkademikScreen> with SingleTickerProviderStateMixin {
   final _service = ParentService();
+  late TabController _tabController;
   bool _isLoading = true;
   List<Map<String, dynamic>> _grades = [];
-  List<Map<String, dynamic>> _attendanceHistory = [];
+  List<Map<String, dynamic>> _attendance = [];
 
   @override
   void initState() {
     super.initState();
+    _tabController = TabController(length: 4, vsync: this);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -30,12 +40,11 @@ class _ParentAkademikScreenState extends State<ParentAkademikScreen> {
     try {
       final results = await Future.wait([
         _service.getStudentGrades(widget.studentId),
-        // Kita gunakan kueri langsung untuk riwayat absensi jika belum ada di service
-        // Untuk sekarang kita tampilkan yang ada
+        _service.getStudentAttendanceHistory(widget.studentId),
       ]);
-      
-      setState(() {
-        _grades = results[0];
+      if (mounted) setState(() {
+        _grades = results[0] as List<Map<String, dynamic>>;
+        _attendance = results[1] as List<Map<String, dynamic>>;
         _isLoading = false;
       });
     } catch (e) {
@@ -48,45 +57,45 @@ class _ParentAkademikScreenState extends State<ParentAkademikScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text('Akademik: ${widget.studentName}'),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF2B3674),
+        backgroundColor: AppColors.blueGM,
+        foregroundColor: Colors.white,
         elevation: 0,
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white60,
+          indicatorColor: Colors.white,
+          isScrollable: true,
+          tabs: const [
+            Tab(text: 'Nilai Siswa'),
+            Tab(text: 'Absensi'),
+            Tab(text: 'Jadwal Ujian'),
+            Tab(text: 'Rapor'),
+          ],
+        ),
       ),
       backgroundColor: const Color(0xFFF8FAFC),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : DefaultTabController(
-            length: 3,
-            child: Column(
-              children: [
-                const TabBar(
-                  labelColor: Colors.blue,
-                  unselectedLabelColor: Colors.grey,
-                  indicatorColor: Colors.blue,
-                  tabs: [
-                    Tab(text: 'Nilai Siswa'),
-                    Tab(text: 'Absensi'),
-                    Tab(text: 'Jadwal Ujian'),
-                  ],
-                ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      _buildGradesTab(),
-                      _buildAttendanceTab(),
-                      ParentExamScheduleScreen(classLevel: widget.classLevel, studentName: widget.studentName),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+      body: _isLoading
+        ? const Center(child: CircularProgressIndicator(color: AppColors.blueGM))
+        : TabBarView(
+            controller: _tabController,
+            children: [
+              _buildGradesTab(),
+              _buildAttendanceTab(),
+              ParentExamScheduleScreen(classLevel: widget.classLevel, studentName: widget.studentName),
+              ParentRaporScreen(studentId: widget.studentId, studentName: widget.studentName),
+            ],
           ),
     );
   }
 
   Widget _buildGradesTab() {
     if (_grades.isEmpty) {
-      return const Center(child: Text('Belum ada data nilai tersedia.'));
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.assignment_outlined, size: 56, color: Colors.grey.shade300),
+        const SizedBox(height: 8),
+        const Text('Belum ada data nilai tersedia.', style: TextStyle(color: Colors.grey)),
+      ]));
     }
     return ListView.builder(
       padding: const EdgeInsets.all(20),
@@ -98,13 +107,13 @@ class _ParentAkademikScreenState extends State<ParentAkademikScreen> {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           child: ListTile(
             title: Text(g['mapel_nama'] ?? 'Mata Pelajaran', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('Jenis: ${g['jenis_ujian'] ?? '-'}'),
+            subtitle: Text('Jenis: ${g['type'] ?? g['jenis_ujian'] ?? '-'}'),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(color: Colors.blue.shade50, borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: AppColors.blueLight.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
               child: Text(
-                '${g['nilai'] ?? 0}',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.blue.shade700),
+                '${g['score'] ?? g['nilai'] ?? 0}',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.blueGM),
               ),
             ),
           ),
@@ -114,15 +123,39 @@ class _ParentAkademikScreenState extends State<ParentAkademikScreen> {
   }
 
   Widget _buildAttendanceTab() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.fact_check_outlined, size: 64, color: Colors.grey),
-          SizedBox(height: 16),
-          Text('Fitur riwayat absensi sedang disinkronkan.'),
-        ],
-      ),
+    if (_attendance.isEmpty) {
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(Icons.fact_check_outlined, size: 56, color: Colors.grey.shade300),
+        const SizedBox(height: 8),
+        const Text('Belum ada riwayat absensi.', style: TextStyle(color: Colors.grey)),
+      ]));
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: _attendance.length,
+      itemBuilder: (_, i) {
+        final a = _attendance[i];
+        final status = a['status']?.toString().toLowerCase() ?? 'hadir';
+        final (Color color, IconData icon, String label) = switch (status) {
+          'hadir' => (Colors.green, Icons.check_circle, 'Hadir'),
+          'sakit' => (Colors.blue, Icons.local_hospital, 'Sakit'),
+          'izin' => (Colors.orange, Icons.note_add, 'Izin'),
+          'alpha' => (Colors.red, Icons.cancel, 'Alpha'),
+          _ => (Colors.grey, Icons.help, status),
+        };
+        return Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: ListTile(
+            leading: Icon(icon, color: color, size: 28),
+            title: Text(label, style: TextStyle(fontWeight: FontWeight.bold, color: color, fontSize: 14)),
+            subtitle: Text(a['date']?.toString().split('T')[0] ?? '-', style: const TextStyle(fontSize: 11)),
+            trailing: a['notes'] != null && (a['notes'] as String).isNotEmpty
+                ? Icon(Icons.info_outline, size: 16, color: Colors.grey.shade400)
+                : null,
+          ),
+        );
+      },
     );
   }
 }

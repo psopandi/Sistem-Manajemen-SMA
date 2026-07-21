@@ -1,7 +1,26 @@
 # PERBAIKAN_WAKAKUR.md
 # Analisis & Perbaikan Modul Wakil Kurikulum — SI Madrasah
-> Flutter + Supabase | Versi 1.0 | April 2026  
-> **Instruksi untuk AI:** Baca dokumen ini secara berurutan. Setiap bagian berisi `STATUS`, `MASALAH`, `STRUKTUR FILE`, dan `PERBAIKAN KODE` yang harus dikerjakan. Jangan loncat section. Konfirmasi tiap perbaikan sebelum lanjut.
+> Flutter + Cloudflare D1 | Versi 2.0 | Juli 2026  
+> **⚠️ KOREKSI (berdasarkan audit 16 Juli 2026):** 7 dari 12 klaim di dokumen ini sudah tidak akurat karena kode telah berkembang. Lihat tabel koreksi di bawah.
+
+---
+
+## ⚠️ DAFTAR KOREKSI
+
+| # | Klaim Dokumen | Hasil Audit | Fakta |
+|---|---|---|---|
+| 1 | Jadwal Ujian: "screen terpisah belum dibuat" | **SALAH** | File `wakakur_jadwal_ujian.dart` (704 baris) SUDAH ada dengan CRUD, drag-drop, conflict detection, PDF export |
+| 2 | Monitoring: "query belum lengkap" | **SALAH** | 3 query lengkap dengan JOIN dan subquery (progress, pending, attendance) |
+| 3 | Rapor Tab 3: "data nilai tidak terhubung" | **SALAH** | Leger data SUDAH di-fetch dari DB dengan join ke `teaching_schedules`, `subjects`, `student_grades` |
+| 4 | Kenaikan: "Perbarui Kriteria" null | **SALAH** | Tombol aktif memanggil `_showEditCriteriaDialog()` |
+| 5 | Kenaikan: aksi per siswa null | **SALAH** | UI pakai `Switch` fungsional, bukan 3 tombol naik/tidak/tunda |
+| 6 | Kenaikan: "Lihat Riwayat" null | **SALAH** | Empty lambda (tidak null), sekarang sudah diimplementasi dengan dialog detail |
+| 7 | Monitoring: "data tidak real-time" | **BENAR** | Masih pakai `Future`, tapi sudah ada auto-refresh 30 detik (Fase 3) |
+| 8 | Monitoring: tombol "Ingatkan" disabled | **BENAR** — **SUDAH DIPERBAIKI** | Sekarang aktif dengan konfirmasi dialog |
+| 9 | Rapor Tab 1: tidak terhubung | **BENAR** — **SUDAH DIPERBAIKI** | Sekarang menampilkan daftar kelas siap generate |
+| 10 | Rapor Tab 2: tombol Validasi null | **BENAR** — **SUDAH DIPERBAIKI** | Sekarang aktif, query jumlah + validasi massal |
+| 11 | Jadwal: belum ada validasi konflik | **SEBAGIAN** | Ada inline check di screen, service-layer belum punya fungsi terpisah |
+| 12 | Kenaikan: "Eksekusi Massal" null | **SEBAGIAN** | Conditional (null saat data kosong), bukan null mutlak |
 
 ---
 

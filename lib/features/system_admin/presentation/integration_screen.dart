@@ -189,7 +189,7 @@ class _IntegrationScreenState extends ConsumerState<IntegrationScreen> with Safe
                   ),
                 ),
                 loading: () => const Center(child: CircularProgressIndicator()),
-                error: (err, stack) => Center(child: Text('Error: $err')),
+                error: (err, stack) => const Center(child: Text('Gagal memuat data integrasi.')),
               ),
             ),
           ],

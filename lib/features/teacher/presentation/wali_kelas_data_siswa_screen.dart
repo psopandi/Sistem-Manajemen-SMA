@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/wali_kelas_service.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class WaliKelasDataSiswaScreen extends StatefulWidget {
   final String classId;
@@ -39,9 +40,7 @@ class _WaliKelasDataSiswaScreenState extends State<WaliKelasDataSiswaScreen> wit
 
   void _launchWhatsApp(String? phone, String studentName) async {
     if (phone == null || phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nomor WhatsApp orang tua tidak tersedia')),
-      );
+      context.showSuccessSnackBar('Nomor WhatsApp orang tua tidak tersedia');
       return;
     }
 
@@ -52,9 +51,7 @@ class _WaliKelasDataSiswaScreenState extends State<WaliKelasDataSiswaScreen> wit
       await launchUrl(url);
     } else {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal membuka WhatsApp')),
-        );
+        context.showErrorSnackBar('Gagal membuka WhatsApp');
       }
     }
   }

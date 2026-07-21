@@ -14,9 +14,9 @@ class Mapel {
   factory Mapel.fromJson(Map<String, dynamic> json) {
     return Mapel(
       id: json['id'],
-      nama: json['nama'],
-      kode: json['kode'],
-      kkm: json['kkm'] ?? 75,
+      nama: json['nama'] ?? json['name'] ?? '',
+      kode: json['kode'] ?? json['code'],
+      kkm: json['kkm'] ?? json['min_score'] ?? 75,
     );
   }
 }
@@ -37,9 +37,9 @@ class Kelas {
   factory Kelas.fromJson(Map<String, dynamic> json) {
     return Kelas(
       id: json['id'],
-      nama: json['nama'],
-      waliKelasId: json['wali_kelas_id'],
-      waliKelasNama: json['guru'] != null ? json['guru']['nama'] : null,
+      nama: json['nama'] ?? json['name'] ?? '',
+      waliKelasId: json['wali_kelas_id'] ?? json['teacher_id'],
+      waliKelasNama: json['guru']?['nama'] ?? json['wali_nama'] ?? json['teacher_name'],
     );
   }
 }

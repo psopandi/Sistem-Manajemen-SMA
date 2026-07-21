@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/network/d1_service.dart';
+import '../../core/theme/app_colors.dart';
 
 class HeadmasterFinanceReport extends StatefulWidget {
   const HeadmasterFinanceReport({super.key});
@@ -33,9 +34,9 @@ class _HeadmasterFinanceReportState extends State<HeadmasterFinanceReport> {
       // 1. Ambil transaksi terbaru
       final txData = await _d1Service.query(
         """
-        SELECT p.*, s.nama as siswa_nama
+        SELECT p.*, s.name as siswa_nama
         FROM pembayaran_spp p
-        LEFT JOIN siswa s ON p.student_id = s.id
+        LEFT JOIN students s ON p.siswa_id = s.id
         ORDER BY p.paid_at DESC
         LIMIT 10
         """
@@ -51,8 +52,8 @@ class _HeadmasterFinanceReportState extends State<HeadmasterFinanceReport> {
       );
       
       setState(() {
-        _recentTransactions = List<Map<String, dynamic>>.from(txData as List);
-        _totalIncomeMonth = (summaryRes as List).isNotEmpty ? (summaryRes.first['total'] ?? 0).toDouble() : 0;
+        _recentTransactions = List<Map<String, dynamic>>.from(txData);
+        _totalIncomeMonth = summaryRes.isNotEmpty ? (summaryRes.first['total'] ?? 0).toDouble() : 0;
         _isLoading = false;
       });
     } catch (e) {
@@ -77,7 +78,7 @@ class _HeadmasterFinanceReportState extends State<HeadmasterFinanceReport> {
           children: [
             const Text(
               'Laporan Keuangan',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.blueKS),
             ),
             const SizedBox(height: 24),
             
@@ -118,7 +119,7 @@ class _HeadmasterFinanceReportState extends State<HeadmasterFinanceReport> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +128,7 @@ class _HeadmasterFinanceReportState extends State<HeadmasterFinanceReport> {
           const SizedBox(height: 12),
           Text(title, style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF2B3674))),
+          Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppColors.blueKS)),
         ],
       ),
     );
@@ -141,7 +142,7 @@ class _HeadmasterFinanceReportState extends State<HeadmasterFinanceReport> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 10)],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

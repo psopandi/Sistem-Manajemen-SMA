@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -62,7 +61,7 @@ class TeacherCardHelper {
                 child: pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('SI MADRASAH', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.brown800)),
+                    pw.Text('SI SMA', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.brown800)),
                     pw.Text('Kartu Akses Sistem', style: const pw.TextStyle(fontSize: 7, color: PdfColors.grey600)),
                   ],
                 ),
@@ -78,12 +77,17 @@ class TeacherCardHelper {
           ),
           pw.SizedBox(height: 10),
           _rowInfo('Username', username),
-          _rowInfo('Password', 'madrasah123'),
-          pw.Spacer(),
+          pw.SizedBox(height: 8),
+          pw.Align(
+            alignment: pw.Alignment.center,
+            child: pw.Text('Login: https://sma.sch.id/login', 
+              style: pw.TextStyle(fontSize: 7, color: PdfColors.blue700)),
+          ),
+          pw.SizedBox(height: 4),
           pw.Align(
             alignment: pw.Alignment.bottomRight,
-            child: pw.Text('Mohon segera ubah password Anda demi keamanan.', 
-              style: const pw.TextStyle(fontSize: 6, color: PdfColors.grey500, fontStyle: pw.FontStyle.italic)),
+            child: pw.Text('Password diperoleh dari Admin/Operator.', 
+              style: pw.TextStyle(fontSize: 6, color: PdfColors.grey500, fontStyle: pw.FontStyle.italic)),
           ),
         ],
       ),
@@ -95,8 +99,8 @@ class TeacherCardHelper {
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
       child: pw.Row(
         children: [
-          pw.SizedBox(width: 50, child: pw.Text(label, style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700))),
-          pw.Text(': ', style: const pw.TextStyle(fontSize: 9)),
+          pw.SizedBox(width: 50, child: pw.Text(label, style: pw.TextStyle(fontSize: 9, color: PdfColors.grey700))),
+          pw.Text(': ', style: pw.TextStyle(fontSize: 9)),
           pw.Text(value, style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: PdfColors.blue800)),
         ],
       ),

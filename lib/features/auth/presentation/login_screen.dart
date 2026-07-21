@@ -1,15 +1,12 @@
-﻿import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/foundation.dart';
 import '../../../core/router/app_router.dart';
-import 'package:flutter/foundation.dart';
 import '../../../core/providers/auth_provider.dart';
-import 'package:flutter/foundation.dart';
 import '../../../core/providers/system_provider.dart';
-import 'package:flutter/foundation.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/context_extensions.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -51,13 +48,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.red.shade600,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    context.showErrorSnackBar(message);
   }
 
   @override
@@ -116,7 +107,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Container(
                 decoration: const BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFF6A11CB), Color(0xFF2575FC)],
+                    colors: [AppColors.blueKS, AppColors.blueGB],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -139,9 +130,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 width: 120,
                                 height: 120,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.2),
+                                  color: Colors.white.withValues(alpha: 0.2),
                                   shape: BoxShape.circle,
-                                  image: DecorationImage(image: NetworkImage(s.logoUrl!), fit: BoxFit.contain),
+                                  image: DecorationImage(image: CachedNetworkImageProvider(s.logoUrl!), fit: BoxFit.contain),
                                 ),
                               ),
                             const SizedBox(height: 24),
@@ -177,8 +168,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         if (sizes.isMobile) ...[
                           settingsAsync.when(
                             data: (s) => _buildLogo(sizes, s.schoolName, s.logoUrl),
-                            loading: () => _buildLogo(sizes, 'SI Madrasah', null),
-                            error: (_, __) => _buildLogo(sizes, 'SI Madrasah', null),
+                            loading: () => _buildLogo(sizes, 'SI SMA', null),
+                            error: (_, __) => _buildLogo(sizes, 'SI SMA', null),
                           ),
                           const SizedBox(height: 24),
                         ],
@@ -187,7 +178,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF6A11CB),
+                            color: AppColors.blueKS,
                             letterSpacing: 1.2,
                           ),
                         ),
@@ -233,7 +224,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           children: [
                             Row(
                               children: [
-                                Icon(Icons.check_circle, size: 18, color: const Color(0xFF6A11CB).withOpacity(0.7)),
+                                Icon(Icons.check_circle, size: 18, color: AppColors.yellow.withValues(alpha: 0.8)),
                                 const SizedBox(width: 8),
                                 Text('Remember', style: TextStyle(color: Colors.grey.shade600, fontSize: 12)),
                               ],
@@ -270,7 +261,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(height / 2),
             gradient: LinearGradient(
-              colors: [Colors.white.withOpacity(0.2), Colors.white.withOpacity(0.05)],
+              colors: [Colors.white.withValues(alpha: 0.2), Colors.white.withValues(alpha: 0.05)],
             ),
           ),
         ),
@@ -281,7 +272,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget _buildModernInput({required TextEditingController controller, required String hint, required IconData icon, bool isPassword = false}) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF6A11CB).withOpacity(0.08),
+        color: AppColors.blueLight.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(30),
       ),
       child: TextField(
@@ -290,8 +281,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         onSubmitted: (_) => _handleLogin(),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: TextStyle(color: const Color(0xFF6A11CB).withOpacity(0.4)),
-          prefixIcon: Icon(icon, color: const Color(0xFF6A11CB).withOpacity(0.6)),
+          hintStyle: TextStyle(color: AppColors.blueWK.withValues(alpha: 0.5)),
+          prefixIcon: Icon(icon, color: AppColors.blueWK.withValues(alpha: 0.7)),
           suffixIcon: isPassword ? IconButton(
             icon: Icon(_isObscure ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: Colors.grey),
             onPressed: () => setState(() => _isObscure = !_isObscure),
@@ -309,11 +300,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       height: 50,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(25),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFB830D1), Color(0xFF6A11CB)],
+        gradient: LinearGradient(
+          colors: [AppColors.yellow, AppColors.yellow.withValues(alpha: 0.85)],
         ),
         boxShadow: [
-          BoxShadow(color: const Color(0xFF6A11CB).withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 6)),
+          BoxShadow(color: AppColors.yellow.withValues(alpha: 0.4), blurRadius: 12, offset: const Offset(0, 6)),
         ],
       ),
       child: Material(
@@ -323,10 +314,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           onTap: isLoading ? null : _handleLogin,
           child: Center(
             child: isLoading
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: AppColors.black, strokeWidth: 2))
                 : const Text(
                     'LOGIN',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.5),
+                    style: TextStyle(color: AppColors.black, fontWeight: FontWeight.bold, letterSpacing: 1.5),
                   ),
           ),
         ),
@@ -339,11 +330,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       width: 80,
       height: 80,
       decoration: BoxDecoration(
-        color: const Color(0xFF6A11CB).withOpacity(0.1),
+        color: AppColors.blueLight.withValues(alpha: 0.3),
         shape: BoxShape.circle,
-        image: logoUrl != null ? DecorationImage(image: NetworkImage(logoUrl), fit: BoxFit.contain) : null,
+        image: logoUrl != null ? DecorationImage(image: CachedNetworkImageProvider(logoUrl), fit: BoxFit.contain) : null,
       ),
-      child: logoUrl == null ? const Icon(Icons.school, color: Color(0xFF6A11CB), size: 40) : null,
+      child: logoUrl == null ? const Icon(Icons.school, color: AppColors.blueWK, size: 40) : null,
     );
   }
 }

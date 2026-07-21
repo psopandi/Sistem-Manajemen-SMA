@@ -1,15 +1,15 @@
 {
-  "name": "sistem-informasi-ma-api",
+  "name": "sistem-informasi-sma-api",
   "version": "1.0.1",
-  "description": "Cloudflare Worker API Bridge untuk Sistem Informasi Madrasah",
+  "description": "Cloudflare Worker API Bridge untuk Sistem Informasi SMA",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
     "dev":             "wrangler dev",
     "deploy":          "wrangler deploy",
-    "db:create":       "wrangler d1 create si-madrasah",
-    "db:migrate":      "wrangler d1 execute si-madrasah --file=./schema.sql",
-    "db:migrate:prod": "wrangler d1 execute si-madrasah --remote --file=./schema.sql",
+    "db:create":       "wrangler d1 create si-sma",
+    "db:migrate":      "wrangler d1 execute si-sma --file=./schema.sql",
+    "db:migrate:prod": "wrangler d1 execute si-sma --remote --file=./schema.sql",
     "secret:set":      "wrangler secret put API_KEY"
   },
   "devDependencies": {

@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import '../services/teacher_service.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
+import '../../../core/network/d1_service.dart';
 
 class TeacherAbsensiScreen extends StatefulWidget {
   final String classId;
   final String className;
   final String subjectId;
   final String subjectName;
+  final String teacherId;
 
   const TeacherAbsensiScreen({
     super.key,
@@ -14,6 +16,7 @@ class TeacherAbsensiScreen extends StatefulWidget {
     required this.className,
     required this.subjectId,
     required this.subjectName,
+    required this.teacherId,
   });
 
   @override
@@ -21,6 +24,7 @@ class TeacherAbsensiScreen extends StatefulWidget {
 }
 
 class _TeacherAbsensiScreenState extends State<TeacherAbsensiScreen> with SafeAsync {
+  final _d1Service = D1Service();
   final _teacherService = TeacherService();
   List<Map<String, dynamic>> _students = [];
   Map<String, String> _attendance = {}; // studentId -> status ('hadir', 'sakit', 'izin', 'alfa')
@@ -51,10 +55,23 @@ class _TeacherAbsensiScreenState extends State<TeacherAbsensiScreen> with SafeAs
       context: context,
       successMessage: 'Absensi berhasil disimpan',
       action: () async {
-        // Logic to save to 'absensi' table
-        // For now we just simulate success as we need to ensure 'absensi' table structure
-        await Future.delayed(const Duration(seconds: 1));
-        Navigator.pop(context);
+        final today = DateTime.now().toIso8601String().split('T')[0];
+        for (var student in _students) {
+          final studentId = student['id'];
+          final status = _attendance[studentId] ?? 'hadir';
+          await _d1Service.query(
+            "INSERT OR REPLACE INTO attendance (id, student_id, class_id, teacher_id, date, status) VALUES (?, ?, ?, ?, ?, ?)",
+            params: [
+              'att_${studentId}_$today',
+              studentId,
+              widget.classId,
+              widget.teacherId,
+              today,
+              status,
+            ],
+          );
+        }
+        if (mounted) Navigator.pop(context);
       },
     );
   }

@@ -20,9 +20,9 @@ class Guru {
       id: json['id'],
       userId: json['user_id'],
       nip: json['nip'],
-      nama: json['nama'],
+      nama: json['nama'] ?? json['name'] ?? '',
       isWaliKelas: json['is_wali_kelas'] ?? false,
-      username: json['users'] != null ? json['users']['username'] : null,
+      username: json['users']?['username'] ?? json['username'],
     );
   }
 }

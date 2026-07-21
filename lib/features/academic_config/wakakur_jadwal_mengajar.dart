@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_colors.dart';
 import '../../../core/providers/academic_provider.dart';
 import '../../../core/mixins/safe_async_mixin.dart';
 import '../../../core/utils/context_extensions.dart';
@@ -195,7 +196,7 @@ class _WakakurJadwalMengajarState extends ConsumerState<WakakurJadwalMengajar> w
             children: [
               const Text(
                 'Jadwal (Pengendali Tunggal)',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF2B3674)),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.blueWK),
               ),
                const Spacer(),
                if (_currentSchedule.isNotEmpty) ...[
@@ -297,7 +298,7 @@ class _WakakurJadwalMengajarState extends ConsumerState<WakakurJadwalMengajar> w
               value: value,
               items: items,
               onChanged: onChanged,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF2B3674), fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 12, color: AppColors.blueWK, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -314,7 +315,7 @@ class _WakakurJadwalMengajarState extends ConsumerState<WakakurJadwalMengajar> w
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 10)],
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10)],
         ),
         child: SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -323,12 +324,12 @@ class _WakakurJadwalMengajarState extends ConsumerState<WakakurJadwalMengajar> w
             headingRowHeight: 50,
             dataRowMinHeight: 80,
             dataRowMaxHeight: 80,
-            headingRowColor: MaterialStateProperty.all(Colors.teal.shade50),
+            headingRowColor: WidgetStateProperty.all(Colors.teal.shade50),
             columns: [
               const DataColumn(label: Text('Waktu', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12))),
               ..._classes
                   .where((c) => _selectedClassId == null || c.id == _selectedClassId)
-                  .map((c) => DataColumn(label: Container(width: 140, child: Center(child: Text(c.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)))))),
+                   .map((c) => DataColumn(label: SizedBox(width: 140, child: Center(child: Text(c.nama, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)))))),
             ],
             rows: _timeSlots.map((slot) {
               final filteredClasses = _classes.where((c) => _selectedClassId == null || c.id == _selectedClassId).toList();
@@ -370,7 +371,7 @@ class _WakakurJadwalMengajarState extends ConsumerState<WakakurJadwalMengajar> w
 
   Widget _buildDragTarget(TimeSlot slot, Kelas kelas, ScheduleRow? assigned) {
     return DragTarget<Map<String, dynamic>>(
-      onAccept: (data) => _handlePlotting(slot, kelas, data['guru'] as Guru, data['mapel'] as Mapel),
+      onAcceptWithDetails: (details) => _handlePlotting(slot, kelas, details.data['guru'] as Guru, details.data['mapel'] as Mapel),
       builder: (context, candidateData, rejectedData) {
         final isCandidate = candidateData.isNotEmpty;
         return Container(
@@ -469,7 +470,7 @@ class _WakakurJadwalMengajarState extends ConsumerState<WakakurJadwalMengajar> w
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(10),
-            boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.2), blurRadius: 15)],
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 15)],
             border: Border.all(color: Colors.teal),
           ),
           child: Text(guru.nama, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),

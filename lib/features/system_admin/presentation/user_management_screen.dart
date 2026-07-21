@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
 import '../../../core/network/d1_service.dart';
@@ -20,7 +21,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   String? _errorMessage;
 
   String _selectedRoleFilter = 'Semua Role';
-  final List<String> _roles = ['Semua Role', 'SA', 'KM', 'WK', 'OP', 'AK', 'GM', 'GB', 'OT'];
+  final List<String> _roles = ['Semua Role', 'SA', 'KS', 'WK', 'OP', 'AK', 'GM', 'GB', 'OT'];
   String _searchQuery = '';
 
   @override
@@ -29,7 +30,14 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     _fetchUsers();
   }
 
-  // ── HELPER: SHA-256 HASHING ──
+  // ── HELPER: Generate random password ──
+  String _generateRandomPassword() {
+    final chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#\$%&*';
+    final random = Random();
+    return List.generate(12, (_) => chars[random.nextInt(chars.length)]).join();
+  }
+
+  // ── HELPER: SHA-256 HASHING (sementara, akan diganti via worker) ──
   String _hashPassword(String password) {
     final bytes = utf8.encode(password);
     final digest = sha256.convert(bytes);
@@ -65,7 +73,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorMessage = 'Gagal memuat data: $e';
+          _errorMessage = 'Gagal memuat data. Coba beberapa saat lagi.';
         });
       }
     } finally {
@@ -181,7 +189,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   String _getFullRoleName(String code) {
     const roleNames = {
       'SA': 'Super Admin',
-      'KM': 'Kepala Madrasah',
+      'KS': 'Kepala Sekolah',
       'WK': 'Wakil Kepala',
       'OP': 'Operator',
       'AK': 'Admin Keuangan',
@@ -281,13 +289,16 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
             TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
             ElevatedButton(
               onPressed: () async {
-                if (usernameController.text.isEmpty || passController.text.isEmpty || fullNameController.text.isEmpty) {
-                  context.showErrorSnackBar('Nama Lengkap, Username, dan Password wajib diisi');
+                if (fullNameController.text.isEmpty || usernameController.text.isEmpty) {
+                  context.showErrorSnackBar('Nama Lengkap dan Username wajib diisi');
                   return;
                 }
                 
+                final generatedPassword = passController.text.isEmpty
+                    ? _generateRandomPassword()
+                    : passController.text;
                 final id = "u_${DateTime.now().millisecondsSinceEpoch}";
-                final hash = _hashPassword(passController.text);
+                final hash = _hashPassword(generatedPassword);
                 
                 try {
                   // 1. Simpan ke tabel users
@@ -324,10 +335,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   if (mounted) {
                     Navigator.pop(context);
                     _fetchUsers();
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('User berhasil ditambahkan!')));
+                    context.showSuccessSnackBar('User berhasil ditambahkan!');
                   }
                 } catch (e) {
-                  context.showErrorSnackBar('Gagal: $e');
+                  context.showErrorSnackBar('Gagal menambahkan user. Coba beberapa saat lagi.');
                 }
               },
               child: const Text('Simpan'),
@@ -423,10 +434,10 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
                   if (mounted) {
                     Navigator.pop(context);
                     _fetchUsers();
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Role berhasil diperbarui!')));
+                    context.showSuccessSnackBar('Role berhasil diperbarui!');
                   }
                 } catch (e) {
-                  context.showErrorSnackBar('Gagal update role: $e');
+                  context.showErrorSnackBar('Gagal memperbarui role. Coba beberapa saat lagi.');
                 }
               },
               child: const Text('Simpan'),
@@ -438,29 +449,45 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
   }
 
   void _showResetPasswordDialog(AppUser user) {
-    final passController = TextEditingController();
+    final newPassword = _generateRandomPassword();
+    final hash = _hashPassword(newPassword);
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Reset Password: ${user.username}'),
-        content: TextField(controller: passController, decoration: const InputDecoration(labelText: 'Password Baru'), obscureText: true),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Password baru untuk user ini:'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SelectableText(newPassword, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, fontFamily: 'monospace')),
+            ),
+            const SizedBox(height: 8),
+            Text('Simpan password ini. Setelah ditutup, tidak bisa dilihat lagi.', style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
           ElevatedButton(
             onPressed: () async {
-              if (passController.text.isEmpty) return;
-              final hash = _hashPassword(passController.text);
               try {
                 await _d1Service.query("UPDATE users SET password_hash = ? WHERE id = ?", params: [hash, user.id]);
                 if (mounted) {
                   Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password berhasil diupdate!')));
+                  context.showSuccessSnackBar('Password berhasil direset!');
                 }
               } catch (e) {
-                context.showErrorSnackBar('Gagal: $e');
+                context.showErrorSnackBar('Gagal mereset password. Coba beberapa saat lagi.');
               }
             },
-            child: const Text('Update'),
+            child: const Text('Reset & Simpan'),
           ),
         ],
       ),
@@ -475,7 +502,7 @@ class _UserManagementScreenState extends State<UserManagementScreen> {
       );
       _fetchUsers();
     } catch (e) {
-      context.showErrorSnackBar('Gagal update status: $e');
+      context.showErrorSnackBar('Gagal mengubah status user. Coba beberapa saat lagi.');
     }
   }
 }

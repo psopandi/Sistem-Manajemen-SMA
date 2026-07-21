@@ -1,15 +1,16 @@
 ﻿import '../../../core/network/d1_service.dart';
 import 'package:flutter/foundation.dart';
 import '../models/finance_models.dart';
-import 'package:flutter/foundation.dart';
+import '../../monitoring/services/audit_service.dart';
 
 class FinanceService {
   final _d1Service = D1Service();
+  final _auditService = AuditService(D1Service());
 
   Future<List<SppRecord>> fetchSppByStudent(String studentId) async {
     try {
       final sql = """
-        SELECT sr.*, s.nama as student_name
+        SELECT sr.*, s.name as student_name
         FROM pembayaran_spp sr
         JOIN students s ON sr.siswa_id = s.id
         WHERE sr.siswa_id = ?
@@ -23,29 +24,62 @@ class FinanceService {
     }
   }
 
-  Future<void> addSppPayment(SppRecord record) async {
+  Future<void> addSppPayment(SppRecord record, {bool needsApproval = false}) async {
     try {
-      await _ensureFinanceColumns();
-      final sql = """
-        INSERT INTO pembayaran_spp (id, siswa_id, bulan, tahun, amount, status, tanggal_bayar)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      """;
       final id = "SPP_${DateTime.now().millisecondsSinceEpoch}";
-      await _d1Service.query(sql, params: [
-        id,
-        record.studentId,
-        record.month,
-        record.year,
-        record.amount,
-        record.status,
-        record.paidAt.toIso8601String()
-      ]);
 
-      // Kirim Notifikasi
+      if (needsApproval) {
+        await _d1Service.query("""
+          INSERT INTO pembayaran_spp (id, siswa_id, bulan, tahun, amount, status, tanggal_bayar, needs_approval)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+        """, params: [
+          id,
+          record.studentId,
+          record.month,
+          record.year,
+          record.amount,
+          record.status,
+          record.paidAt.toIso8601String()
+        ]);
+
+        await _d1Service.query("""
+          INSERT INTO payment_verifications (id, payment_id, payment_type, amount, status, requested_by)
+          VALUES (?, ?, 'spp', ?, 'pending', ?)
+        """, params: [
+          "PV_${DateTime.now().millisecondsSinceEpoch}",
+          id,
+          record.amount,
+          record.studentId,
+        ]);
+      } else {
+        await _d1Service.query("""
+          INSERT INTO pembayaran_spp (id, siswa_id, bulan, tahun, amount, status, tanggal_bayar)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, params: [
+          id,
+          record.studentId,
+          record.month,
+          record.year,
+          record.amount,
+          record.status,
+          record.paidAt.toIso8601String()
+        ]);
+      }
+
       await _sendPaymentNotification(
         studentId: record.studentId,
-        title: 'Pembayaran SPP Berhasil',
-        content: 'Pembayaran SPP untuk bulan ${record.month} ${record.year} sebesar Rp ${record.amount.toStringAsFixed(0)} telah diterima. Terima kasih.',
+        title: needsApproval ? 'Pembayaran SPP Perlu Persetujuan' : 'Pembayaran SPP Berhasil',
+        content: needsApproval
+            ? 'Pembayaran SPP ${record.month} ${record.year} sebesar Rp ${record.amount.toStringAsFixed(0)} diajukan dan menunggu persetujuan Kepala Sekolah.'
+            : 'Pembayaran SPP untuk bulan ${record.month} ${record.year} sebesar Rp ${record.amount.toStringAsFixed(0)} telah diterima.',
+      );
+
+      _auditService.logActivity(
+        action: needsApproval ? 'PENDING_APPROVAL' : 'PAYMENT',
+        domain: 'FINANCE',
+        description: needsApproval
+            ? 'Pembayaran SPP ${record.month} ${record.year} Rp ${record.amount.toStringAsFixed(0)} menunggu approval'
+            : 'Pembayaran SPP ${record.month} ${record.year} Rp ${record.amount.toStringAsFixed(0)} oleh ${record.studentId}',
       );
     } catch (e) {
       debugPrint("Error addSppPayment: $e");
@@ -78,7 +112,7 @@ class FinanceService {
   Future<List<Savings>> fetchSavingsByStudent(String studentId) async {
     try {
       final sql = """
-        SELECT sv.*, s.nama as student_name
+        SELECT sv.*, s.name as student_name
         FROM tabungan sv
         JOIN students s ON sv.siswa_id = s.id
         WHERE sv.siswa_id = ?
@@ -94,7 +128,6 @@ class FinanceService {
 
   Future<FinanceReport> fetchFinanceReport() async {
     try {
-      await _ensureFinanceColumns();
       final now = DateTime.now();
       
       final sppSum = await _d1Service.query("SELECT SUM(amount) as total FROM pembayaran_spp WHERE status = 'lunas'");
@@ -119,14 +152,14 @@ class FinanceService {
   Future<List<Map<String, dynamic>>> fetchRecentTransactions({int limit = 10}) async {
     try {
       const sql = """
-        SELECT 'pemasukan' as type, 'SPP' as category, s.nama as description, amount, tanggal_bayar as date 
+        SELECT 'pemasukan' as type, 'SPP' as category, s.name as description, amount, tanggal_bayar as date 
         FROM pembayaran_spp p JOIN students s ON p.siswa_id = s.id
         UNION ALL
-        SELECT 'pemasukan' as type, 'Tabungan' as category, s.nama as description, amount, tanggal as date 
+        SELECT 'pemasukan' as type, 'Tabungan' as category, s.name as description, amount, tanggal as date 
         FROM tabungan t JOIN students s ON t.siswa_id = s.id WHERE jenis = 'setor'
         UNION ALL
-        SELECT 'pengeluaran' as type, kategori as category, keterangan as description, amount, tanggal as date 
-        FROM pengeluaran_operasional
+        SELECT 'pengeluaran' as type, kategori as category, name as description, amount, tanggal as date 
+        FROM pengeluaran_operasional WHERE is_active = 1
         ORDER BY date DESC LIMIT ?
       """;
       final results = await _d1Service.query(sql, params: [limit]);
@@ -208,7 +241,7 @@ class FinanceService {
         filterSql = "WHERE is_active = 1";
       } else if (targetType.startsWith('grade_')) {
         final level = targetType.split('_')[1];
-        filterSql = "WHERE is_active = 1 AND kelas_id IN (SELECT id FROM classes WHERE SUBSTR(nama, 1, instr(nama, ' ') - 1) = ? OR nama LIKE ?)";
+        filterSql = "WHERE is_active = 1 AND class_id IN (SELECT id FROM classes WHERE SUBSTR(name, 1, instr(name, ' ') - 1) = ? OR name LIKE ?)";
         params = [level, "$level %"];
       } else if (targetType == 'specific' && specificStudentIds != null) {
         filterSql = "WHERE id IN (${specificStudentIds.map((_) => '?').join(',')})";
@@ -238,7 +271,7 @@ class FinanceService {
 
   Future<List<OperationalExpense>> fetchOperationalExpenses() async {
     try {
-      const sql = "SELECT * FROM pengeluaran_operasional ORDER BY tanggal DESC";
+      const sql = "SELECT * FROM pengeluaran_operasional WHERE is_active = 1 ORDER BY tanggal DESC";
       final results = await _d1Service.query(sql);
       return results.map((e) => OperationalExpense.fromJson(e)).toList();
     } catch (e) {
@@ -249,8 +282,7 @@ class FinanceService {
 
   Future<void> addOperationalExpense(OperationalExpense expense) async {
     try {
-      await _ensureFinanceColumns();
-      const sql = "INSERT INTO pengeluaran_operasional (id, keterangan, amount, tanggal, kategori) VALUES (?, ?, ?, ?, ?)";
+      const sql = "INSERT INTO pengeluaran_operasional (id, name, amount, tanggal, kategori) VALUES (?, ?, ?, ?, ?)";
       await _d1Service.query(sql, params: [
         expense.id,
         expense.description,
@@ -266,7 +298,7 @@ class FinanceService {
 
   Future<void> updateOperationalExpense(OperationalExpense expense) async {
     try {
-      const sql = "UPDATE pengeluaran_operasional SET keterangan = ?, amount = ?, tanggal = ?, kategori = ? WHERE id = ?";
+      const sql = "UPDATE pengeluaran_operasional SET name = ?, amount = ?, tanggal = ?, kategori = ? WHERE id = ?";
       await _d1Service.query(sql, params: [
         expense.description,
         expense.amount,
@@ -282,7 +314,7 @@ class FinanceService {
 
   Future<void> deleteOperationalExpense(String id) async {
     try {
-      await _d1Service.query("DELETE FROM pengeluaran_operasional WHERE id = ?", params: [id]);
+      await _d1Service.query("UPDATE pengeluaran_operasional SET is_active = 0 WHERE id = ?", params: [id]);
     } catch (e) {
       debugPrint("Error deleteOperationalExpense: $e");
       rethrow;
@@ -291,7 +323,6 @@ class FinanceService {
 
   Future<void> addSavings(Savings savings) async {
     try {
-      await _ensureFinanceColumns();
       final id = "SAV_${DateTime.now().millisecondsSinceEpoch}";
       const sql = "INSERT INTO tabungan (id, siswa_id, amount, tanggal, jenis) VALUES (?, ?, ?, ?, ?)";
       await _d1Service.query(sql, params: [
@@ -315,14 +346,98 @@ class FinanceService {
     }
   }
 
+  Future<List<Map<String, dynamic>>> getWaliKelasFinance(String classId) async {
+    try {
+      final sql = """
+        SELECT s.id, s.nis, s.name,
+          COALESCE(SUM(CASE WHEN sp.status != 'lunas' THEN sp.amount ELSE 0 END), 0) as spp_total,
+          COALESCE(SUM(CASE WHEN sp.status = 'lunas' THEN sp.amount ELSE 0 END), 0) as spp_paid,
+          COALESCE(SUM(CASE WHEN bl.status != 'lunas' THEN bl.amount ELSE 0 END), 0) as other_due,
+          COALESCE(MAX(sp.tanggal_bayar), '-') as last_payment_date,
+          CASE
+            WHEN SUM(CASE WHEN sp.status = 'lunas' THEN 1 ELSE 0 END) = COUNT(sp.id) AND COUNT(sp.id) > 0 THEN 'lunas'
+            WHEN SUM(CASE WHEN sp.status = 'lunas' OR sp.status = 'cicilan' THEN 1 ELSE 0 END) > 0 THEN 'cicilan'
+            ELSE 'belum_bayar'
+          END as spp_status
+        FROM students s
+        LEFT JOIN pembayaran_spp sp ON s.id = sp.siswa_id
+        LEFT JOIN biaya_lainnya bl ON s.id = bl.siswa_id
+        WHERE s.class_id = ? AND s.is_active = 1
+        GROUP BY s.id, s.nis, s.name
+        ORDER BY s.name
+      """;
+      final results = await _d1Service.query(sql, params: [classId]);
+      return List<Map<String, dynamic>>.from(results);
+    } catch (e) {
+      debugPrint("Error getWaliKelasFinance: $e");
+      return [];
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getPendingApprovals() async {
+    try {
+      final sql = """
+        SELECT pv.*, sp.siswa_id, s.name as student_name, sp.bulan, sp.tahun, sp.amount
+        FROM payment_verifications pv
+        JOIN pembayaran_spp sp ON pv.payment_id = sp.id
+        JOIN students s ON sp.siswa_id = s.id
+        WHERE pv.status = 'pending'
+        ORDER BY pv.created_at DESC
+      """;
+      final results = await _d1Service.query(sql);
+      return List<Map<String, dynamic>>.from(results);
+    } catch (e) {
+      debugPrint("Error getPendingApprovals: $e");
+      return [];
+    }
+  }
+
+  Future<void> approvePayment(String verificationId, String approvedBy) async {
+    try {
+      final sql = """
+        UPDATE payment_verifications
+        SET status = 'verified', verified_by = ?, verified_at = datetime('now')
+        WHERE id = ?
+      """;
+      await _d1Service.query(sql, params: [approvedBy, verificationId]);
+
+      await _d1Service.query("""
+        UPDATE pembayaran_spp SET status = 'lunas', needs_approval = 0, approved_by = ?, approved_at = datetime('now')
+        WHERE id = (SELECT payment_id FROM payment_verifications WHERE id = ?)
+      """, params: [approvedBy, verificationId]);
+
+      _auditService.logActivity(
+        action: 'APPROVE',
+        domain: 'FINANCE',
+        description: 'Approval pembayaran $verificationId oleh $approvedBy',
+      );
+    } catch (e) {
+      debugPrint("Error approvePayment: $e");
+      rethrow;
+    }
+  }
+
+  Future<void> rejectPayment(String verificationId, String notes) async {
+    try {
+      await _d1Service.query("""
+        UPDATE payment_verifications
+        SET status = 'rejected', notes = ?, verified_at = datetime('now')
+        WHERE id = ?
+      """, params: [notes, verificationId]);
+    } catch (e) {
+      debugPrint("Error rejectPayment: $e");
+      rethrow;
+    }
+  }
+
   Future<List<Map<String, dynamic>>> fetchActiveStudentsForPayment() async {
     try {
       final sql = """
-        SELECT s.id, s.nis, s.nama, c.nama as kelas_nama
+        SELECT s.id, s.nis, s.name, c.name as kelas_nama
         FROM students s
-        JOIN classes c ON s.kelas_id = c.id
+        JOIN classes c ON s.class_id = c.id
         WHERE s.is_active = 1
-        ORDER BY s.nama
+        ORDER BY s.name
       """;
       final results = await _d1Service.query(sql);
       return List<Map<String, dynamic>>.from(results);
@@ -332,18 +447,4 @@ class FinanceService {
     }
   }
 
-  Future<void> _ensureFinanceColumns() async {
-    try {
-      // Pastikan kolom amount ada di semua tabel keuangan
-      await _d1Service.query("ALTER TABLE pembayaran_spp ADD COLUMN amount REAL DEFAULT 0");
-      await _d1Service.query("ALTER TABLE tabungan ADD COLUMN amount REAL DEFAULT 0");
-      await _d1Service.query("ALTER TABLE biaya_lainnya ADD COLUMN amount REAL DEFAULT 0");
-      await _d1Service.query("ALTER TABLE pengeluaran_operasional ADD COLUMN amount REAL DEFAULT 0");
-      
-      // Migrasi data jika perlu (dari jumlah ke amount)
-      try { await _d1Service.query("UPDATE pembayaran_spp SET amount = jumlah WHERE amount = 0 AND jumlah > 0"); } catch (_) {}
-      try { await _d1Service.query("UPDATE tabungan SET amount = jumlah WHERE amount = 0 AND jumlah > 0"); } catch (_) {}
-      try { await _d1Service.query("UPDATE pengeluaran_operasional SET amount = jumlah WHERE amount = 0 AND jumlah > 0"); } catch (_) {}
-    } catch (_) {}
-  }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/parent_service.dart';
 import 'package:intl/intl.dart';
+import '../../../core/theme/app_colors.dart';
 
 class ParentTabunganScreen extends StatefulWidget {
   final String studentId;
@@ -27,13 +28,12 @@ class _ParentTabunganScreenState extends State<ParentTabunganScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      // Kita tambahkan fetchHistory nanti di ParentService
       final results = await Future.wait([
         _service.getStudentSavings(widget.studentId),
-        _fetchHistoryFromD1(widget.studentId), // Temporary local fetch until Service updated
+        _service.getStudentSavingsHistory(widget.studentId),
       ]);
       
-      setState(() {
+      if (mounted) setState(() {
         _totalSavings = results[0] as double;
         _history = results[1] as List<Map<String, dynamic>>;
         _isLoading = false;
@@ -41,12 +41,6 @@ class _ParentTabunganScreenState extends State<ParentTabunganScreen> {
     } catch (e) {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  // Helper fetch sementara sebelum ParentService diupdate permanen
-  Future<List<Map<String, dynamic>>> _fetchHistoryFromD1(String studentId) async {
-    final results = await _service.getStudentSavingsHistory(studentId);
-    return results;
   }
 
   @override
@@ -90,12 +84,12 @@ class _ParentTabunganScreenState extends State<ParentTabunganScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Colors.blue.shade800, Colors.blue.shade500],
+          colors: [AppColors.blueKS, AppColors.blueGM],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.blue.shade200,
+            color: AppColors.blueGM.withValues(alpha: 0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           )
@@ -112,10 +106,10 @@ class _ParentTabunganScreenState extends State<ParentTabunganScreen> {
                 children: [
                   Text('Total Saldo Tabungan', style: TextStyle(color: Colors.white70, fontSize: 14)),
                   SizedBox(height: 4),
-                  Text('SI MADRASAH PAY', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                  Text('SI SMA PAY', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
                 ],
               ),
-              Icon(Icons.account_balance_wallet_rounded, color: Colors.white.withOpacity(0.5), size: 40),
+              Icon(Icons.account_balance_wallet_rounded, color: Colors.white.withValues(alpha: 0.5), size: 40),
             ],
           ),
           const SizedBox(height: 32),
@@ -126,7 +120,7 @@ class _ParentTabunganScreenState extends State<ParentTabunganScreen> {
           const SizedBox(height: 24),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(100)),
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(100)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -172,14 +166,14 @@ class _ParentTabunganScreenState extends State<ParentTabunganScreen> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            boxShadow: [BoxShadow(color: Colors.grey.withOpacity(0.03), blurRadius: 10, offset: const Offset(0, 4))],
+            boxShadow: [BoxShadow(color: Colors.grey.withValues(alpha: 0.03), blurRadius: 10, offset: const Offset(0, 4))],
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: accentColor.withOpacity(0.1),
+                  color: accentColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(

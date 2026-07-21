@@ -19,13 +19,13 @@ class TimeSlot {
 
   factory TimeSlot.fromJson(Map<String, dynamic> json) {
     return TimeSlot(
-      id: json['id'],
-      day: json['hari'],
-      slotNumber: json['jam_ke'],
-      startTime: json['waktu_mulai'],
-      endTime: json['waktu_selesai'],
-      isBreak: json['is_istirahat'] ?? false,
-      label: json['label'],
+      id: json['id']?.toString() ?? '',
+      day: json['day']?.toString() ?? '',
+      slotNumber: json['slot_number'] is int ? json['slot_number'] : int.tryParse(json['slot_number']?.toString() ?? ''),
+      startTime: json['start_time']?.toString() ?? '',
+      endTime: json['end_time']?.toString() ?? '',
+      isBreak: json['is_break'] == true || json['is_break'] == 1,
+      label: json['label']?.toString(),
     );
   }
 
@@ -63,18 +63,18 @@ class ScheduleRow {
 
   factory ScheduleRow.fromJson(Map<String, dynamic> json) {
     return ScheduleRow(
-      id: json['id'],
-      semesterId: json['semester_id'],
-      classId: json['kelas_id'],
-      timeSlotId: json['jam_pelajaran_id'],
-      teacherId: json['guru_id'],
-      subjectId: json['mapel_id'],
-      teacherName: json['guru']?['nama'],
-      subjectName: json['mapel']?['nama'],
-      day: json['jam_pelajaran']?['hari'],
-      startTime: json['jam_pelajaran']?['waktu_mulai'],
-      endTime: json['jam_pelajaran']?['waktu_selesai'],
-      className: json['kelas']?['nama'],
+      id: json['id']?.toString() ?? '',
+      semesterId: json['academic_year_id']?.toString() ?? '',
+      classId: json['class_id']?.toString() ?? '',
+      timeSlotId: json['time_slot_id']?.toString() ?? '',
+      teacherId: json['teacher_id']?.toString() ?? '',
+      subjectId: json['subject_id']?.toString() ?? '',
+      teacherName: json['teacher_name']?.toString(),
+      subjectName: json['subject_name']?.toString(),
+      day: json['day']?.toString(),
+      startTime: json['start_time']?.toString(),
+      endTime: json['end_time']?.toString(),
+      className: json['class_name']?.toString(),
     );
   }
 }

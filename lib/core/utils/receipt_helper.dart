@@ -29,7 +29,7 @@ class ReceiptHelper {
               pw.Center(
                 child: pw.Column(
                   children: [
-                    pw.Text(schoolName ?? 'MADRASAH ALIYAH AL-FALAH', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
+                    pw.Text(schoolName ?? 'SMA NEGERI 1 DEMO', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 14)),
                     pw.Text('Kwitansi Pembayaran Digital', style: pw.TextStyle(fontSize: 10)),
                     pw.Divider(),
                   ],
@@ -105,7 +105,7 @@ class ReceiptHelper {
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
                       pw.Text('BUKU TABUNGAN SISWA', style: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 18)),
-                      pw.Text('MADRASAH ALIYAH AL-FALAH', style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
+                      pw.Text('SMA NEGERI 1 DEMO', style: pw.TextStyle(fontSize: 12, color: PdfColors.grey700)),
                     ],
                   ),
                   pw.Column(
